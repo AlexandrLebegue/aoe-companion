@@ -46,7 +46,7 @@ fun StatusDot(status: SessionStatus, modifier: Modifier = Modifier, size: Int = 
 fun StatusPill(status: SessionStatus) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = AoEThemeTokens.colors.surfaceElevated,
+        color = AoEThemeTokens.colors.surfaceSunken,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         border = BorderStroke(1.dp, AoEThemeTokens.colors.border),
     ) {
