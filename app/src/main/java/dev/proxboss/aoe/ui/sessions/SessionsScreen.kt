@@ -103,6 +103,8 @@ import dev.proxboss.aoe.model.SearchHit
 import dev.proxboss.aoe.model.Session
 import dev.proxboss.aoe.model.SessionFilter
 import dev.proxboss.aoe.model.SessionStatus
+import dev.proxboss.aoe.ui.common.AoeButton
+import dev.proxboss.aoe.ui.common.AoeOutlinedButton
 import dev.proxboss.aoe.ui.common.AoeCount
 import dev.proxboss.aoe.ui.common.AoeEmptyState
 import dev.proxboss.aoe.ui.common.AoeShapes
@@ -160,14 +162,13 @@ fun SessionsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface) {
-                Button(
+                AoeButton(
                     onClick = onCreateSession,
                     modifier = Modifier
                         .navigationBarsPadding()
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                         .height(52.dp),
-                    shape = AoeShapes.Control,
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -928,7 +929,7 @@ private fun GroupsManagerDialog(
                 }
             }
         },
-        confirmButton = { Button(onClick = onCreate) { Text("Nouveau groupe") } },
+        confirmButton = { AoeButton(onClick = onCreate) { Text("Nouveau groupe") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
     )
 }
@@ -1338,7 +1339,7 @@ private fun RenameSessionDialog(session: Session, onDismiss: () -> Unit, onConfi
             )
         },
         confirmButton = {
-            Button(
+            AoeButton(
                 onClick = {
                     onConfirm(value)
                     onDismiss()
@@ -1438,7 +1439,7 @@ private fun TrashSessionDialog(session: Session, onDismiss: () -> Unit, onConfir
             )
         },
         confirmButton = {
-            Button(onClick = {
+            AoeButton(onClick = {
                 onConfirm()
                 onDismiss()
             }) { Text("Mettre à la corbeille") }
@@ -1470,7 +1471,7 @@ private fun GroupPathDialog(
             )
         },
         confirmButton = {
-            Button(
+            AoeButton(
                 onClick = {
                     onConfirm(value)
                 },
@@ -1568,7 +1569,7 @@ private fun DeleteGroupDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(mode) }) {
+            AoeButton(onClick = { onConfirm(mode) }) {
                 Text(if (mode == "delete_sessions") "Supprimer tout" else "Supprimer le groupe")
             }
         },
@@ -1638,9 +1639,8 @@ private fun EmptySessions(
             "Créez votre première session Agent of Empires depuis le téléphone."
         },
         action = {
-            Button(
+            AoeButton(
                 onClick = if (hasQuery) onClearQuery else onCreateSession,
-                shape = AoeShapes.Control,
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
