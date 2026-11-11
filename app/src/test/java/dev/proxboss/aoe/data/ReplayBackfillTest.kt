@@ -85,6 +85,50 @@ class ReplayBackfillTest {
     }
 
     @Test
+    fun `display keys stay unique when a group resumes after a tool call`() {
+        val rows = listOf(
+            dev.proxboss.aoe.model.TranscriptRow(
+                id = "m1",
+                groupId = "g1",
+                kind = dev.proxboss.aoe.model.TranscriptKind.MESSAGE,
+                at = null,
+                text = "avant",
+                toolCallId = null,
+                tool = null,
+                outputText = "",
+                attachmentNames = emptyList(),
+                messageStart = true,
+            ),
+            dev.proxboss.aoe.model.TranscriptRow(
+                id = "t1",
+                groupId = "g1",
+                kind = dev.proxboss.aoe.model.TranscriptKind.TOOL_START,
+                at = null,
+                text = "outil",
+                toolCallId = "call-1",
+                tool = null,
+                outputText = "",
+                attachmentNames = emptyList(),
+                messageStart = false,
+            ),
+            dev.proxboss.aoe.model.TranscriptRow(
+                id = "m2",
+                groupId = "g1",
+                kind = dev.proxboss.aoe.model.TranscriptKind.MESSAGE,
+                at = null,
+                text = "après",
+                toolCallId = null,
+                tool = null,
+                outputText = "",
+                attachmentNames = emptyList(),
+                messageStart = true,
+            ),
+        )
+        val display = TranscriptDisplay.build(rows)
+        assertEquals(display.size, display.map { it.key }.distinct().size)
+    }
+
+    @Test
     fun `delta seq is carried for gap detection`() {
         val frame = AcpFrameParser.parse(
             """{"kind":"transcript_delta","seq":4242,
