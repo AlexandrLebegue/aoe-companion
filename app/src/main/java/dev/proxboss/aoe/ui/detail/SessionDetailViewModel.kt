@@ -585,6 +585,7 @@ class SessionDetailViewModel(
         retryJob?.cancel()
         when {
             session?.view == "terminal" -> startTerminal()
+            session != null && !session.acpCapable && session.hasTerminal -> startTerminal()
             else -> startAcp()
         }
     }

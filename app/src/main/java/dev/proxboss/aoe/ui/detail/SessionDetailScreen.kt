@@ -281,11 +281,25 @@ fun SessionDetailScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
+                            if (ui.transport == DetailTransport.ACP && ui.session?.hasTerminal == true) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "Le transcript ACP est vide. La sortie du terminal reste accessible.",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                             Spacer(Modifier.height(14.dp))
                             AoeOutlinedButton(onClick = viewModel::retryConnection) {
                                 Icon(Icons.Default.Refresh, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
                                 Text("Reconnecter")
+                            }
+                            if (ui.transport == DetailTransport.ACP && ui.session?.hasTerminal == true) {
+                                Spacer(Modifier.height(8.dp))
+                                AoeOutlinedButton(onClick = viewModel::switchToTerminal) {
+                                    Text("Voir le terminal")
+                                }
                             }
                         }
                     }

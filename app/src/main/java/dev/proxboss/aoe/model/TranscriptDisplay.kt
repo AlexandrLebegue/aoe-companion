@@ -43,6 +43,18 @@ object TranscriptDisplay {
     fun build(rows: List<TranscriptRow>): List<DisplayItem> {
         val output = ArrayList<DisplayItem>()
         val toolIndex = HashMap<String, Int>()
+        val usedKeys = HashSet<String>()
+        var lastMessageBaseKey: String? = null
+
+        fun reserveKey(base: String): String {
+            val safe = base.ifBlank { "item" }
+            if (usedKeys.add(safe)) return safe
+            var suffix = 2
+            while (!usedKeys.add("$safe#$suffix")) {
+                suffix += 1
+            }
+            return "$safe#$suffix"
+        }
 
         fun upsertTool(id: String, transform: (ToolDisplay) -> ToolDisplay, create: () -> ToolDisplay) {
             val index = toolIndex[id]
@@ -57,16 +69,17 @@ object TranscriptDisplay {
         for (row in rows) {
             when (row.kind) {
                 TranscriptKind.MESSAGE, TranscriptKind.THINKING -> {
-                    val key = "${row.kind.wire}:${row.groupId.ifBlank { row.id }}"
+                    val baseKey = "${row.kind.wire}:${row.groupId.ifBlank { row.id }}"
                     val last = output.lastOrNull()
-                    if (last is MessageDisplay && last.key == key) {
+                    if (last is MessageDisplay && lastMessageBaseKey == baseKey) {
                         output[output.lastIndex] = last.copy(
                             text = joinChunks(last.text, row.text, row.messageStart),
                         )
                     } else {
+                        lastMessageBaseKey = baseKey
                         output.add(
                             MessageDisplay(
-                                key = key,
+                                key = reserveKey(baseKey),
                                 text = row.text,
                                 thinking = row.kind == TranscriptKind.THINKING,
                                 at = row.at,
@@ -76,7 +89,7 @@ object TranscriptDisplay {
                 }
 
                 TranscriptKind.USER_PROMPT, TranscriptKind.USER_DIFF_COMMENTS -> {
-                    output.add(UserDisplay(row.id, row.text, row.attachmentNames, row.at))
+                    output.add(UserDisplay(reserveKey(row.id), row.text, row.attachmentNames, row.at))
                 }
 
                 TranscriptKind.TOOL_START -> {
@@ -96,7 +109,7 @@ object TranscriptDisplay {
                         },
                         create = {
                             ToolDisplay(
-                                key = row.id,
+                                key = reserveKey(row.id),
                                 name = name,
                                 kind = tool?.kind.orEmpty(),
                                 args = tool?.argsPreview ?: row.text,
@@ -127,7 +140,7 @@ object TranscriptDisplay {
                         },
                         create = {
                             ToolDisplay(
-                                key = row.id,
+                                key = reserveKey(row.id),
                                 name = row.tool?.name?.ifBlank { "Outil" } ?: "Outil",
                                 kind = row.tool?.kind.orEmpty(),
                                 args = row.tool?.argsPreview.orEmpty(),
@@ -146,7 +159,7 @@ object TranscriptDisplay {
                     if (row.text.isNotBlank()) {
                         output.add(
                             NoticeDisplay(
-                                key = row.id,
+                                key = reserveKey(row.id),
                                 text = row.text,
                                 isError = row.kind == TranscriptKind.NOTICE && row.text.startsWith("error:", true),
                                 at = row.at,
