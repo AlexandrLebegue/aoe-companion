@@ -533,6 +533,7 @@ private fun UpdateBanner(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         AoeButton(onClick = onOpenPermission) { Text("Autoriser") }
+                        AoeOutlinedButton(onClick = onInstall) { Text("Installer") }
                         TextButton(onClick = onLater) { Text("Plus tard") }
                     }
                 }

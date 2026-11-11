@@ -350,6 +350,11 @@ private fun UpdateStatus(
                 onClick = onOpenPermission,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Autoriser l'installation") }
+            Spacer(Modifier.height(8.dp))
+            AoeOutlinedButton(
+                onClick = onInstall,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Réessayer l'installation") }
         }
         is UpdateState.Error -> Text(
             state.message,
