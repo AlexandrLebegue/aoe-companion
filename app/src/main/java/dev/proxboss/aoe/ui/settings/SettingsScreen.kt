@@ -49,9 +49,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.proxboss.aoe.BuildConfig
 import dev.proxboss.aoe.ui.theme.AoEThemeTokens
 import dev.proxboss.aoe.ui.common.AoeButton
 import dev.proxboss.aoe.ui.common.AoeOutlinedButton
+import dev.proxboss.aoe.update.UpdateState
 import dev.proxboss.aoe.util.TimeFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +70,7 @@ fun SettingsScreen(
     val reportKey by viewModel.reportKey.collectAsStateWithLifecycle()
     val reportBaseUrl by viewModel.reportBaseUrl.collectAsStateWithLifecycle()
     val testState by viewModel.testState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var confirmLogout by remember { mutableStateOf(false) }
     var connectionSaved by remember { mutableStateOf(false) }
@@ -220,6 +223,30 @@ fun SettingsScreen(
             }
 
             item {
+                SectionTitle("Version")
+                Text(
+                    "Version installée : ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Spacer(Modifier.height(10.dp))
+                AoeOutlinedButton(
+                    onClick = viewModel::checkForUpdates,
+                    enabled = updateState !is UpdateState.Checking &&
+                        updateState !is UpdateState.Downloading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Vérifier les mises à jour") }
+                Spacer(Modifier.height(10.dp))
+                UpdateStatus(
+                    state = updateState,
+                    onInstall = viewModel::installUpdate,
+                    onOpenPermission = viewModel::openInstallPermission,
+                )
+                Spacer(Modifier.height(20.dp))
+                HorizontalDivider(color = AoEThemeTokens.colors.border)
+                Spacer(Modifier.height(16.dp))
+            }
+
+            item {
                 SectionTitle("Apparence")
                 ThemeChoice(
                     label = "Système",
@@ -248,12 +275,6 @@ fun SettingsScreen(
                 ) {
                     Text("Déconnexion")
                 }
-                Spacer(Modifier.height(18.dp))
-                Text(
-                    "AoE Companion ${appVersion(context)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -273,6 +294,67 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { confirmLogout = false }) { Text("Annuler") }
             },
+        )
+    }
+}
+
+@Composable
+private fun UpdateStatus(
+    state: UpdateState,
+    onInstall: () -> Unit,
+    onOpenPermission: () -> Unit,
+) {
+    when (state) {
+        UpdateState.Idle -> Unit
+        UpdateState.Checking -> Text(
+            "Vérification en cours…",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        UpdateState.UpToDate -> Text(
+            "Vous êtes à jour.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        is UpdateState.Available -> Column {
+            Text(
+                "Mise à jour disponible : version ${state.info.version}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(8.dp))
+            AoeButton(
+                onClick = onInstall,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Télécharger et installer") }
+        }
+        is UpdateState.Downloading -> Text(
+            "Téléchargement de la version ${state.info.version}…",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        is UpdateState.Installing -> Text(
+            "Installateur ouvert. Confirmez l'installation dans Android.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        is UpdateState.NeedsInstallPermission -> Column {
+            Text(
+                "Autorisez l'installation d'applications inconnues pour AoE Companion, " +
+                    "puis relancez l'installation.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Spacer(Modifier.height(8.dp))
+            AoeButton(
+                onClick = onOpenPermission,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Autoriser l'installation") }
+        }
+        is UpdateState.Error -> Text(
+            state.message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
         )
     }
 }
@@ -357,8 +439,4 @@ private fun showTimePicker(context: Context, minuteOfDay: Int, onPicked: (Int) -
     ).show()
 }
 
-private fun appVersion(context: Context): String {
-    return runCatching {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull().orEmpty().ifBlank { "?" }
-}
+

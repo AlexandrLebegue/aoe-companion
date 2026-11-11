@@ -22,6 +22,7 @@ class AoeApp : AoEApplication() {
             }
         }
         ReportQueue.retryNow()
+        container.updateController.checkOnLaunch()
     }
 
     private fun installCrashHandler() {
