@@ -201,8 +201,10 @@ function handlePost(req, res) {
       message: message.slice(0, 200),
       fingerprint,
     };
-    index.push(entry);
-    fs.appendFileSync(INDEX_PATH, `${JSON.stringify(entry)}\n`);
+    if (!findEntry(stored.id)) {
+      index.push(entry);
+      fs.appendFileSync(INDEX_PATH, `${JSON.stringify(entry)}\n`);
+    }
 
     sendJson(res, 201, { id: stored.id, fingerprint, duplicate });
   });

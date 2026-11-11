@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
@@ -34,16 +35,16 @@ data class BugReport(
     val attempts: Int = 0,
 ) {
     fun truncatedCopy(): BugReport = copy(
-        message = message.take(MAX_MESSAGE_LENGTH),
-        stacktrace = stacktrace.take(MAX_STACKTRACE_LENGTH),
+        message = truncateUtf8(message, MAX_MESSAGE_BYTES),
+        stacktrace = truncateUtf8(stacktrace, MAX_STACKTRACE_BYTES),
     )
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("createdAt", createdAt)
         put("kind", kind)
-        put("message", message.take(MAX_MESSAGE_LENGTH))
-        put("stacktrace", stacktrace.take(MAX_STACKTRACE_LENGTH))
+        put("message", truncateUtf8(message, MAX_MESSAGE_BYTES))
+        put("stacktrace", truncateUtf8(stacktrace, MAX_STACKTRACE_BYTES))
         put("threadName", threadName)
         put("screen", screen ?: JSONObject.NULL)
         put("appVersion", appVersion)
@@ -65,8 +66,18 @@ data class BugReport(
     fun toJsonString(): String = toJson().toString()
 
     companion object {
-        const val MAX_STACKTRACE_LENGTH = 16 * 1024
-        const val MAX_MESSAGE_LENGTH = 4 * 1024
+        const val MAX_STACKTRACE_BYTES = 16 * 1024
+        const val MAX_MESSAGE_BYTES = 4 * 1024
+
+        fun truncateUtf8(value: String, maxBytes: Int): String {
+            val bytes = value.toByteArray(StandardCharsets.UTF_8)
+            if (bytes.size <= maxBytes) return value
+            var end = maxBytes
+            while (end > 0 && (bytes[end].toInt() and 0xC0) == 0x80) {
+                end -= 1
+            }
+            return String(bytes, 0, end, StandardCharsets.UTF_8)
+        }
 
         fun fromJson(raw: String): BugReport? = runCatching {
             val root = JSONObject(raw)
@@ -77,7 +88,9 @@ data class BugReport(
                 message = root.optString("message"),
                 stacktrace = root.optString("stacktrace"),
                 threadName = root.optString("threadName"),
-                screen = root.optString("screen").ifBlank { null },
+                screen = if (root.isNull("screen")) null else {
+                    root.optString("screen").ifBlank { null }
+                },
                 appVersion = root.optString("appVersion"),
                 androidVersion = root.optString("androidVersion"),
                 deviceModel = root.optString("deviceModel"),
