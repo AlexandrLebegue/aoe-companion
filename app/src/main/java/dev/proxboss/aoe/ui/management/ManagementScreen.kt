@@ -70,6 +70,10 @@ import dev.proxboss.aoe.model.McpServerView
 import dev.proxboss.aoe.model.PluginInfo
 import dev.proxboss.aoe.model.SkillDetail
 import dev.proxboss.aoe.model.SkillSummary
+import dev.proxboss.aoe.ui.common.AoeButton
+import dev.proxboss.aoe.ui.common.AoeOutlinedButton
+import dev.proxboss.aoe.ui.common.AoeShapes
+import dev.proxboss.aoe.ui.theme.AoEThemeTokens
 import dev.proxboss.aoe.util.TimeFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -282,8 +286,8 @@ private fun ServerTab(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (ui.about == null && ui.health == null && ui.update == null &&
             ui.logs == null && ui.logsError == null
@@ -391,8 +395,8 @@ private fun McpTab(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -401,7 +405,7 @@ private fun McpTab(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelLarge,
                 )
-                Button(onClick = onCreate) { Text("Ajouter") }
+                AoeButton(onClick = onCreate) { Text("Ajouter") }
             }
         }
         if (ui.mcp == null && ui.mcpError == null) {
@@ -428,8 +432,8 @@ private fun McpTab(
                         Text("Masque : ${server.shadowed.joinToString()}", style = MaterialTheme.typography.bodySmall)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { onEdit(server) }) { Text("Modifier") }
-                        OutlinedButton(onClick = { onDelete(server.name) }) {
+                        AoeOutlinedButton(onClick = { onEdit(server) }) { Text("Modifier") }
+                        AoeOutlinedButton(onClick = { onDelete(server.name) }) {
                             Text("Supprimer", color = MaterialTheme.colorScheme.error)
                         }
                     }
@@ -441,8 +445,8 @@ private fun McpTab(
                     SectionCard(server.name) {
                         Text(server.provenance)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { onKeep(server.name, mcp.agent) }) { Text("Conserver") }
-                            OutlinedButton(onClick = { onDrop(server.name, mcp.agent) }) { Text("Retirer") }
+                            AoeOutlinedButton(onClick = { onKeep(server.name, mcp.agent) }) { Text("Conserver") }
+                            AoeOutlinedButton(onClick = { onDrop(server.name, mcp.agent) }) { Text("Retirer") }
                         }
                     }
                 }
@@ -454,12 +458,12 @@ private fun McpTab(
                         Text("AoE : ${conflict.previous}")
                         Text("Natif : ${conflict.current}")
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Button(
+                            AoeButton(
                                 onClick = {
                                     onResolve(conflict.name, conflict.agent, "aoe", conflict.fingerprint)
                                 },
                             ) { Text("Garder AoE") }
-                            OutlinedButton(
+                            AoeOutlinedButton(
                                 onClick = {
                                     onResolve(conflict.name, conflict.agent, "native", conflict.fingerprint)
                                 },
@@ -481,8 +485,8 @@ private fun SkillsTab(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -491,7 +495,7 @@ private fun SkillsTab(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Button(onClick = onCreate) { Text("Nouveau") }
+                AoeButton(onClick = onCreate) { Text("Nouveau") }
             }
         }
         if (ui.skills == null && ui.skillsError == null) {
@@ -507,13 +511,14 @@ private fun SkillsTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onOpen(skill) },
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    shape = AoeShapes.Card,
+                    color = AoEThemeTokens.colors.surfaceElevated,
                     contentColor = MaterialTheme.colorScheme.onSurface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, AoEThemeTokens.colors.border),
                 ) {
-                    Column(Modifier.padding(10.dp)) {
+                    Column(Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(skill.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(skill.name, modifier = Modifier.weight(1f))
                             Text(
                                 skill.provenanceLabel,
                                 style = MaterialTheme.typography.labelSmall,
@@ -554,8 +559,8 @@ private fun PluginsTab(ui: ManagementUiState, onToggle: (String, Boolean) -> Uni
     val updates = ui.pluginUpdates.associateBy { it.id }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (ui.plugins == null && ui.pluginsError == null) {
             item { LoadingRow() }
@@ -612,8 +617,8 @@ private fun ProfilesTab(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -622,7 +627,7 @@ private fun ProfilesTab(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Button(onClick = onCreate) { Text("Créer") }
+                AoeButton(onClick = onCreate) { Text("Créer") }
             }
         }
         if (!ui.profilesLoaded && ui.profilesError == null) {
@@ -636,11 +641,11 @@ private fun ProfilesTab(
                     Text(profile.description, style = MaterialTheme.typography.bodySmall)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { onDefault(profile.name) }, enabled = !profile.isDefault) {
+                    AoeOutlinedButton(onClick = { onDefault(profile.name) }, enabled = !profile.isDefault) {
                         Text("Par défaut")
                     }
-                    OutlinedButton(onClick = { onRename(profile.name) }) { Text("Renommer") }
-                    OutlinedButton(onClick = { onDelete(profile.name) }, enabled = !profile.isDefault) {
+                    AoeOutlinedButton(onClick = { onRename(profile.name) }) { Text("Renommer") }
+                    AoeOutlinedButton(onClick = { onDelete(profile.name) }, enabled = !profile.isDefault) {
                         Text("Supprimer", color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -658,8 +663,8 @@ private fun SecurityTab(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (!ui.securityLoaded && ui.securityError == null) {
             item { LoadingRow() }
@@ -674,7 +679,7 @@ private fun SecurityTab(
                 Text(device.userAgent.ifBlank { "Agent inconnu" }, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("IP : ${device.createdIp}")
                 Text("Vu : ${device.lastSeen}", style = MaterialTheme.typography.labelSmall)
-                OutlinedButton(onClick = { onRevoke(device.sessionId) }) {
+                AoeOutlinedButton(onClick = { onRevoke(device.sessionId) }) {
                     Text("Révoquer", color = MaterialTheme.colorScheme.error)
                 }
             }
@@ -696,7 +701,7 @@ private fun SecurityTab(
                     "Créée : ${TimeFormat.formatAge(java.time.Instant.ofEpochMilli(passkey.createdAtMs))}",
                     style = MaterialTheme.typography.labelSmall,
                 )
-                OutlinedButton(onClick = { onDeletePasskey(passkey.credentialId) }) {
+                AoeOutlinedButton(onClick = { onDeletePasskey(passkey.credentialId) }) {
                     Text("Supprimer", color = MaterialTheme.colorScheme.error)
                 }
             }
@@ -708,18 +713,18 @@ private fun SecurityTab(
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        shape = AoeShapes.Card,
+        color = AoEThemeTokens.colors.surfaceElevated,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, AoEThemeTokens.colors.border),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(10.dp)) {
+        Column(Modifier.padding(20.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 5.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
             content()
         }
@@ -762,6 +767,7 @@ private fun McpServerDialog(
                             selected = transport == kind,
                             onClick = { transport = kind },
                             label = { Text(kind) },
+                            shape = AoeShapes.Tag,
                         )
                     }
                 }
@@ -803,7 +809,7 @@ private fun McpServerDialog(
             }
         },
         confirmButton = {
-            Button(
+            AoeButton(
                 onClick = {
                     val input = McpServerInput(
                         transport = transport,
@@ -861,7 +867,7 @@ private fun SkillCreateDialog(
             }
         },
         confirmButton = {
-            Button(
+            AoeButton(
                 onClick = { onSave(directory.trim(), description.trim().ifBlank { null }) },
                 enabled = directory.isNotBlank(),
             ) { Text("Créer") }
@@ -901,9 +907,9 @@ private fun SkillDetailDialog(
         confirmButton = {
             Row {
                 if (detail.source.startsWith("external")) {
-                    Button(onClick = onAdopt) { Text("Adopter") }
+                    AoeButton(onClick = onAdopt) { Text("Adopter") }
                 } else {
-                    Button(onClick = { onSave(content) }, enabled = content.isNotBlank()) { Text("Enregistrer") }
+                    AoeButton(onClick = { onSave(content) }, enabled = content.isNotBlank()) { Text("Enregistrer") }
                     TextButton(onClick = onDelete) {
                         Text("Supprimer", color = MaterialTheme.colorScheme.error)
                     }
@@ -935,7 +941,7 @@ private fun TextInputDialog(
             )
         },
         confirmButton = {
-            Button(onClick = { onConfirm(value.trim()) }, enabled = value.isNotBlank()) { Text("Valider") }
+            AoeButton(onClick = { onConfirm(value.trim()) }, enabled = value.isNotBlank()) { Text("Valider") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
     )
@@ -953,7 +959,7 @@ private fun ConfirmDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text) },
-        confirmButton = { Button(onClick = onConfirm) { Text(confirm) } },
+        confirmButton = { AoeButton(onClick = onConfirm) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
     )
 }
