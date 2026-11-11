@@ -9,6 +9,7 @@ import dev.proxboss.aoe.data.DEFAULT_BASE_URL
 import dev.proxboss.aoe.net.AoeClient
 import dev.proxboss.aoe.net.ApiResult
 import dev.proxboss.aoe.report.ReportConfig
+import dev.proxboss.aoe.report.reportError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -75,7 +76,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             val target = AoeClient.normalizeBaseUrl(_baseUrl.value)
             _testState.value = when (val result = container.repository.testConnection(target, _token.value)) {
                 is ApiResult.Ok -> ConnectionTestState.Success(result.value)
-                is ApiResult.Err -> ConnectionTestState.Failure(result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Reglages/testerConnexion")
+                    ConnectionTestState.Failure(result.message)
+                }
             }
         }
     }

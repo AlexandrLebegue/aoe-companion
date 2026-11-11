@@ -13,6 +13,7 @@ import dev.proxboss.aoe.model.CreationTrustReview
 import dev.proxboss.aoe.model.DirEntry
 import dev.proxboss.aoe.model.RecentProject
 import dev.proxboss.aoe.net.ApiResult
+import dev.proxboss.aoe.report.reportError
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,6 +90,17 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
             val homeResult = repository.fetchHome()
             val recentResult = repository.fetchRecentProjects()
             val catalogResult = repository.fetchOptionCatalog()
+
+            listOf(
+                "chargerAgents" to agentsResult,
+                "chargerDossierMaison" to homeResult,
+                "chargerProjetsRecents" to recentResult,
+                "chargerCatalogueOptions" to catalogResult,
+            ).forEach { (label, result) ->
+                if (result is ApiResult.Err) {
+                    reportError(IllegalStateException(result.message), "Creation/$label")
+                }
+            }
 
             val agents = (agentsResult as? ApiResult.Ok)?.value.orEmpty()
             val installed = agents.filter { it.installed }
@@ -215,7 +227,10 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
                     _ui.value = _ui.value.copy(pathIsRepo = result.value)
                     if (result.value) loadBranches(path)
                 }
-                is ApiResult.Err -> _ui.value = _ui.value.copy(pathIsRepo = false)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Creation/verifierDepotGit")
+                    _ui.value = _ui.value.copy(pathIsRepo = false)
+                }
             }
         }
     }
@@ -231,7 +246,9 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
                         baseBranch = _ui.value.baseBranch.ifBlank { current },
                     )
                 }
-                is ApiResult.Err -> Unit
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Creation/chargerBranches")
+                }
             }
         }
     }
@@ -258,6 +275,7 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
                     )
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Creation/parcourirDossiers")
                     _ui.value = _ui.value.copy(browseLoading = false, browseError = result.message)
                 }
             }
@@ -305,6 +323,7 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
                     }
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(review.message), "Creation/verifierConfiance")
                     _ui.value = _ui.value.copy(creating = false, createError = review.message)
                 }
             }
@@ -354,7 +373,9 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
                     is ApiResult.Ok -> result.value?.let { progress ->
                         _ui.value = _ui.value.copy(progress = progress)
                     }
-                    is ApiResult.Err -> Unit
+                    is ApiResult.Err -> {
+                        reportError(IllegalStateException(result.message), "Creation/progression")
+                    }
                 }
             }
         }
@@ -403,6 +424,7 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
                 }
             }
             is ApiResult.Err -> {
+                reportError(IllegalStateException(result.message), "Creation/creerSession")
                 _ui.value = _ui.value.copy(
                     creating = false,
                     trustApplying = false,

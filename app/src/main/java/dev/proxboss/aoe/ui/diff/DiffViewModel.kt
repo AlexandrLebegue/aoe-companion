@@ -12,6 +12,7 @@ import dev.proxboss.aoe.data.DiffFileContent
 import dev.proxboss.aoe.data.SessionFileContent
 import dev.proxboss.aoe.model.Session
 import dev.proxboss.aoe.net.ApiResult
+import dev.proxboss.aoe.report.reportError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,7 +57,12 @@ class DiffViewModel(
                 _ui.value = _ui.value.copy(session = sessions.firstOrNull { it.id == sessionId })
             }
         }
-        viewModelScope.launch { container.repository.refresh() }
+        viewModelScope.launch {
+            val result = container.repository.refresh()
+            if (result is ApiResult.Err) {
+                reportError(IllegalStateException(result.message), "Diff/rafraichir")
+            }
+        }
         loadFiles()
     }
 
@@ -73,7 +79,10 @@ class DiffViewModel(
                         error = null,
                     )
                 }
-                is ApiResult.Err -> _ui.value = _ui.value.copy(loading = false, error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Diff/chargerFichiers")
+                    _ui.value = _ui.value.copy(loading = false, error = result.message)
+                }
             }
         }
     }
@@ -91,7 +100,10 @@ class DiffViewModel(
         viewModelScope.launch {
             when (val result = container.repository.diffFile(sessionId, file.path, file.repoName)) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(content = result.value, fileLoading = false)
-                is ApiResult.Err -> _ui.value = _ui.value.copy(fileLoading = false, error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Diff/ouvrirFichier")
+                    _ui.value = _ui.value.copy(fileLoading = false, error = result.message)
+                }
             }
         }
     }
@@ -139,7 +151,10 @@ class DiffViewModel(
                             },
                         )
                     }
-                    is ApiResult.Err -> parts.add("════ ${file.path} ════\nErreur : ${result.message}\n")
+                    is ApiResult.Err -> {
+                        reportError(IllegalStateException(result.message), "Diff/chargerDiffComplet")
+                        parts.add("════ ${file.path} ════\nErreur : ${result.message}\n")
+                    }
                 }
             }
             if (_ui.value.files.size > files.size) {
@@ -163,7 +178,10 @@ class DiffViewModel(
         viewModelScope.launch {
             when (val result = container.repository.sessionFile(sessionId, file.path)) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(sessionFile = result.value, sessionFileLoading = false)
-                is ApiResult.Err -> _ui.value = _ui.value.copy(sessionFileLoading = false, error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Diff/chargerFichierComplet")
+                    _ui.value = _ui.value.copy(sessionFileLoading = false, error = result.message)
+                }
             }
         }
     }
@@ -176,7 +194,10 @@ class DiffViewModel(
         viewModelScope.launch {
             when (val result = container.repository.setDiffBase(sessionId, baseBranch, repoName)) {
                 is ApiResult.Ok -> loadFiles()
-                is ApiResult.Err -> _ui.value = _ui.value.copy(error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Diff/changerBase")
+                    _ui.value = _ui.value.copy(error = result.message)
+                }
             }
         }
     }
