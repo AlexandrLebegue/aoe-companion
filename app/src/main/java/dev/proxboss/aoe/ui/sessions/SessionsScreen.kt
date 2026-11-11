@@ -85,7 +85,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -104,9 +103,13 @@ import dev.proxboss.aoe.model.SearchHit
 import dev.proxboss.aoe.model.Session
 import dev.proxboss.aoe.model.SessionFilter
 import dev.proxboss.aoe.model.SessionStatus
+import dev.proxboss.aoe.ui.common.AoeCount
+import dev.proxboss.aoe.ui.common.AoeEmptyState
+import dev.proxboss.aoe.ui.common.AoeShapes
+import dev.proxboss.aoe.ui.common.AoeTag
 import dev.proxboss.aoe.ui.common.StatusDot
 import dev.proxboss.aoe.ui.common.StatusPill
-import dev.proxboss.aoe.ui.theme.AoEPalette
+import dev.proxboss.aoe.ui.theme.AoEThemeTokens
 import dev.proxboss.aoe.util.TimeFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -156,22 +159,19 @@ fun SessionsScreen(
         contentColor = MaterialTheme.colorScheme.onSurface,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                tonalElevation = 4.dp,
-            ) {
+            Surface(color = MaterialTheme.colorScheme.surface) {
                 Button(
                     onClick = onCreateSession,
                     modifier = Modifier
                         .navigationBarsPadding()
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                        .height(50.dp),
-                    shape = RoundedCornerShape(16.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .height(52.dp),
+                    shape = AoeShapes.Control,
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Nouvelle session", fontWeight = FontWeight.SemiBold)
+                    Text("Nouvelle session", style = MaterialTheme.typography.labelLarge)
                 }
             }
         },
@@ -198,7 +198,7 @@ fun SessionsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SessionFilter.entries.forEach { filter ->
@@ -214,9 +214,9 @@ fun SessionsScreen(
                             selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
                         ),
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
+                            containerColor = MaterialTheme.colorScheme.surface,
                             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                             selectedLabelColor = MaterialTheme.colorScheme.primary,
                         ),
                     )
@@ -238,8 +238,8 @@ fun SessionsScreen(
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (ui.loading && ui.sessions.isEmpty()) {
                         items(3, key = { "skeleton-$it" }) { SkeletonBlock() }
@@ -290,11 +290,10 @@ fun SessionsScreen(
                     if (ui.workspaces.isNotEmpty()) {
                         item(key = "workspaces-title") {
                             Text(
-                                "PROJETS",
-                                style = MaterialTheme.typography.labelSmall,
-                                letterSpacing = 2.sp,
+                                "Projets",
+                                style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 4.dp, top = 12.dp),
+                                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
                             )
                         }
                     }
@@ -468,48 +467,48 @@ fun SessionsScreen(
 
 @Composable
 private fun SummaryStrip(ui: SessionsUiState) {
+    val health = ui.health
+    val healthColor = when (health?.status) {
+        "ok" -> AoEThemeTokens.colors.success
+        "warn" -> AoEThemeTokens.colors.warning
+        "critical" -> AoEThemeTokens.colors.danger
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+        color = AoEThemeTokens.colors.surfaceElevated,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, AoEThemeTokens.colors.border),
+        shape = AoeShapes.Card,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SummaryStat(
-                label = "ACTIVES",
+                label = "Actives",
                 value = ui.activeCount.toString(),
-                tint = MaterialTheme.colorScheme.primary,
+                accent = ui.activeCount > 0,
                 modifier = Modifier.weight(1f),
             )
             SummaryStat(
-                label = "ATTENTE",
+                label = "En attente",
                 value = ui.waitingCount.toString(),
-                tint = AoEPalette.Amber,
+                accent = ui.waitingCount > 0,
                 modifier = Modifier.weight(1f),
             )
             SummaryStat(
-                label = "NON LUES",
+                label = "Non lues",
                 value = ui.unreadCount.toString(),
-                tint = MaterialTheme.colorScheme.tertiary,
+                accent = ui.unreadCount > 0,
                 modifier = Modifier.weight(1f),
             )
-            val health = ui.health
-            val healthTint = when (health?.status) {
-                "ok" -> AoEPalette.Green
-                "warn" -> AoEPalette.Amber
-                "critical" -> AoEPalette.Rose
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
             SummaryStat(
-                label = "SANTÉ",
-                value = health?.status?.uppercase() ?: "—",
-                tint = healthTint,
+                label = "Santé",
+                value = health?.status?.replaceFirstChar { it.uppercase() } ?: "—",
+                valueColor = healthColor,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -517,68 +516,53 @@ private fun SummaryStrip(ui: SessionsUiState) {
 }
 
 @Composable
-private fun SummaryStat(label: String, value: String, tint: Color, modifier: Modifier = Modifier) {
+private fun SummaryStat(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    accent: Boolean = false,
+    valueColor: Color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             value,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = tint,
+            color = valueColor,
             maxLines = 1,
         )
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            letterSpacing = 0.8.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
     }
 }
 
-private fun projectAccent(id: String): Color {
-    val palette = listOf(
-        AoEPalette.Cyan,
-        AoEPalette.Violet,
-        AoEPalette.Green,
-        AoEPalette.Amber,
-        Color(0xFF60A5FA),
-        Color(0xFFF472B6),
-    )
-    val hash = id.fold(0) { acc, ch -> (acc * 31 + ch.code) and 0x7fffffff }
-    return palette[hash % palette.size]
-}
-
 @Composable
 private fun SkeletonBlock() {
-    val transition = rememberInfiniteTransition(label = "skeleton")
-    val alpha by transition.animateFloat(
-        initialValue = 0.22f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "skeleton-alpha",
-    )
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    val blockColor = MaterialTheme.colorScheme.surfaceVariant
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
-                    .size(38.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha), CircleShape),
+                    .size(40.dp)
+                    .background(blockColor, CircleShape),
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             Box(
                 Modifier
                     .height(14.dp)
                     .fillMaxWidth(0.45f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha), RoundedCornerShape(6.dp)),
+                    .background(blockColor, RoundedCornerShape(8.dp)),
             )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(92.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha), RoundedCornerShape(18.dp)),
+                .height(96.dp)
+                .background(blockColor, AoeShapes.Card),
         )
     }
 }
@@ -602,33 +586,25 @@ private fun SessionsHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.secondary,
-                                ),
-                            ),
-                            RoundedCornerShape(12.dp),
-                        ),
+                        .size(40.dp)
+                        .background(AoEThemeTokens.colors.surfaceElevated, AoeShapes.Control),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_stat_aoe),
                         contentDescription = "Réglages",
-                        modifier = Modifier.size(21.dp),
-                        tint = AoEPalette.Amber,
+                        modifier = Modifier.size(22.dp),
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             SearchPill(
                 query = query,
                 onQueryChange = onQueryChange,
@@ -697,10 +673,10 @@ private fun SearchPill(
     val keyboard = LocalSoftwareKeyboardController.current
     Surface(
         modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+        shape = AoeShapes.Control,
+        color = AoEThemeTokens.colors.surfaceElevated,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, AoEThemeTokens.colors.border),
     ) {
         Row(
             modifier = Modifier.padding(start = 12.dp),
@@ -755,15 +731,15 @@ private fun SearchPill(
 @Composable
 private fun OfflineBanner(message: String?, onRetry: () -> Unit) {
     Surface(
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.9f),
+        color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(16.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = AoeShapes.Control,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
@@ -793,7 +769,7 @@ private fun WorkspaceCard(
     onToggle: () -> Unit,
     actionsFor: (Session) -> SessionRowActions,
 ) {
-    val accent = if (favorites) AoEPalette.Amber else projectAccent(workspace.id)
+    val accent = if (favorites) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     val expanded = !workspace.collapsed
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 0f else -90f,
@@ -805,71 +781,53 @@ private fun WorkspaceCard(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(),
-        shape = RoundedCornerShape(20.dp),
+        shape = AoeShapes.Card,
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF0D1728),
+            containerColor = AoEThemeTokens.colors.surfaceElevated,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, AoEThemeTokens.colors.border),
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
-                    .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+                    .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.12f)),
-                            ),
-                            CircleShape,
-                        ),
+                        .size(40.dp)
+                        .background(AoEThemeTokens.colors.surfaceSunken, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         if (favorites) Icons.Default.Star else Icons.Default.Folder,
                         contentDescription = null,
-                        modifier = Modifier.size(19.dp),
+                        modifier = Modifier.size(20.dp),
                         tint = accent,
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             workspace.label,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (workspace.sessions.size > 1) {
-                            Spacer(Modifier.width(7.dp))
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                shape = RoundedCornerShape(50),
-                            ) {
-                                Text(
-                                    workspace.sessions.size.toString(),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
+                            Spacer(Modifier.width(8.dp))
+                            AoeCount(workspace.sessions.size.toString())
                         }
                     }
                     Text(
                         aggregate.label,
                         style = MaterialTheme.typography.labelSmall,
                         color = aggregate.color,
-                        fontWeight = FontWeight.SemiBold,
                     )
                 }
                 Icon(
@@ -887,7 +845,7 @@ private fun WorkspaceCard(
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(color = AoEThemeTokens.colors.border)
                     workspace.sessions.forEachIndexed { index, session ->
                         SessionRow(
                             session = session,
@@ -896,8 +854,8 @@ private fun WorkspaceCard(
                         )
                         if (index != workspace.sessions.lastIndex) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(start = 54.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                modifier = Modifier.padding(start = 68.dp),
+                                color = AoEThemeTokens.colors.border,
                             )
                         }
                     }
@@ -909,17 +867,21 @@ private fun WorkspaceCard(
 
 private data class AggregateState(val label: String, val color: Color)
 
-private fun aggregateState(sessions: List<Session>): AggregateState = when {
-    sessions.any { it.status == SessionStatus.WAITING } ->
-        AggregateState("en attente d'approbation", AoEPalette.Amber)
-    sessions.any { it.status == SessionStatus.ERROR } ->
-        AggregateState("erreur", AoEPalette.Rose)
-    sessions.any {
-        it.status == SessionStatus.RUNNING ||
-            it.status == SessionStatus.STARTING ||
-            it.status == SessionStatus.CREATING
-    } -> AggregateState("en cours", AoEPalette.Cyan)
-    else -> AggregateState("au repos", AoEPalette.Green)
+@Composable
+private fun aggregateState(sessions: List<Session>): AggregateState {
+    val colors = AoEThemeTokens.colors
+    return when {
+        sessions.any { it.status == SessionStatus.WAITING } ->
+            AggregateState("en attente d'approbation", colors.warning)
+        sessions.any { it.status == SessionStatus.ERROR } ->
+            AggregateState("erreur", colors.danger)
+        sessions.any {
+            it.status == SessionStatus.RUNNING ||
+                it.status == SessionStatus.STARTING ||
+                it.status == SessionStatus.CREATING
+        } -> AggregateState("en cours", colors.success)
+        else -> AggregateState("au repos", MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable
@@ -977,12 +939,12 @@ private fun SearchHitRow(hit: SearchHit, title: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
+        shape = AoeShapes.Control,
+        border = BorderStroke(1.dp, AoEThemeTokens.colors.border),
+        color = AoEThemeTokens.colors.surfaceElevated,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
@@ -1035,19 +997,12 @@ private fun SessionRow(session: Session, actions: SessionRowActions, embedded: B
     val muted = session.notifyOnWaiting == false &&
         session.notifyOnIdle == false &&
         session.notifyOnError == false
-    val highlight = if (embedded) {
-        Color.Transparent
-    } else when {
-        session.isTrashed -> Color(0xFF121A2A)
-        session.status == SessionStatus.WAITING -> Color(0xFF271F10)
-        session.status == SessionStatus.ERROR -> Color(0xFF27131A)
-        else -> Color(0xFF0E182A)
-    }
+    val highlight = if (embedded) Color.Transparent else AoEThemeTokens.colors.surfaceElevated
     val borderColor = when {
-        session.status == SessionStatus.WAITING -> AoEPalette.Amber.copy(alpha = 0.55f)
-        session.status == SessionStatus.ERROR -> MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
-        session.unread -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-        else -> MaterialTheme.colorScheme.outlineVariant
+        session.status == SessionStatus.WAITING -> AoEThemeTokens.colors.warning.copy(alpha = 0.6f)
+        session.status == SessionStatus.ERROR -> MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
+        session.unread -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+        else -> AoEThemeTokens.colors.border
     }
     var menuOpen by remember { mutableStateOf(false) }
     val hasDetailRow = !session.branch.isNullOrBlank() ||
@@ -1059,9 +1014,9 @@ private fun SessionRow(session: Session, actions: SessionRowActions, embedded: B
         session.isTrashed ||
         muted
     val colorDot = when (session.color) {
-        "red" -> Color(0xFFE05A5A)
-        "amber" -> Color(0xFFF0A43A)
-        "green" -> Color(0xFF5FBF83)
+        "red" -> AoEThemeTokens.colors.danger
+        "amber" -> AoEThemeTokens.colors.warning
+        "green" -> AoEThemeTokens.colors.success
         else -> null
     }
 
@@ -1075,20 +1030,20 @@ private fun SessionRow(session: Session, actions: SessionRowActions, embedded: B
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
         border = if (embedded) null else BorderStroke(1.dp, borderColor),
-        shape = if (embedded) RoundedCornerShape(0.dp) else RoundedCornerShape(18.dp),
+        shape = if (embedded) RoundedCornerShape(0.dp) else AoeShapes.Card,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(
             Modifier.padding(
-                start = if (embedded) 14.dp else 12.dp,
-                top = 8.dp,
+                start = if (embedded) 16.dp else 16.dp,
+                top = 10.dp,
                 end = 4.dp,
-                bottom = 8.dp,
+                bottom = 10.dp,
             ),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusDot(session.status, size = if (session.unread) 11 else 9)
-                Spacer(Modifier.width(8.dp))
+                StatusDot(session.status, size = if (session.unread) 10 else 8)
+                Spacer(Modifier.width(10.dp))
                 if (colorDot != null) {
                     Box(
                         Modifier
@@ -1101,7 +1056,7 @@ private fun SessionRow(session: Session, actions: SessionRowActions, embedded: B
                     session.title,
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (session.unread) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (session.unread) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1124,7 +1079,7 @@ private fun SessionRow(session: Session, actions: SessionRowActions, embedded: B
                         Icons.Default.Star,
                         contentDescription = "Favorite",
                         modifier = Modifier.size(15.dp),
-                        tint = Color(0xFFF2C46D),
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
                 if (session.unread) {
@@ -1270,7 +1225,7 @@ private fun SessionRow(session: Session, actions: SessionRowActions, embedded: B
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 17.dp, end = 8.dp, top = 3.dp),
+                    .padding(start = 18.dp, end = 8.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val model = session.model?.trim().orEmpty().substringAfterLast('/')
@@ -1290,22 +1245,22 @@ private fun SessionRow(session: Session, actions: SessionRowActions, embedded: B
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 17.dp, top = 5.dp, end = 8.dp),
+                    .padding(start = 18.dp, top = 8.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (!session.branch.isNullOrBlank()) {
-                    BadgeText(session.branch, projectAccent(session.mainRepoPath ?: session.projectPath))
+                    BadgeText(session.branch, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (session.groupPath.isNotBlank()) {
-                    BadgeText("#${session.groupPath}", MaterialTheme.colorScheme.secondary)
+                    BadgeText("#${session.groupPath}", MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (session.status == SessionStatus.WAITING) {
                     Text(
                         "Approbation requise",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFF0A43A),
-                        fontWeight = FontWeight.SemiBold,
+                        color = AoEThemeTokens.colors.warning,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
                 if (session.dormant) {
@@ -1352,12 +1307,14 @@ private fun SessionRow(session: Session, actions: SessionRowActions, embedded: B
 @Composable
 private fun BadgeText(text: String, color: Color) {
     Surface(
-        color = color.copy(alpha = 0.14f),
-        shape = RoundedCornerShape(50),
+        color = AoEThemeTokens.colors.surfaceSunken,
+        contentColor = color,
+        shape = AoeShapes.Tag,
+        border = BorderStroke(1.dp, AoEThemeTokens.colors.border),
     ) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
             color = color,
             maxLines = 1,
@@ -1672,39 +1629,23 @@ private fun EmptySessions(
     onCreateSession: () -> Unit,
     onClearQuery: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 56.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            Icons.Default.Folder,
-            contentDescription = null,
-            modifier = Modifier.size(52.dp),
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-        )
-        Spacer(Modifier.height(14.dp))
-        Text(
-            if (hasQuery) "Aucune session ne correspond" else "Aucune session pour le moment",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            if (hasQuery) {
-                "Essayez un autre terme, ou effacez la recherche pour retrouver vos sessions."
-            } else {
-                "Créez votre première session Agent of Empires depuis le téléphone."
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(18.dp))
-        Button(onClick = if (hasQuery) onClearQuery else onCreateSession) {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Spacer(Modifier.width(6.dp))
-            Text(if (hasQuery) "Effacer la recherche" else "Nouvelle session")
-        }
-    }
+    AoeEmptyState(
+        icon = Icons.Default.Folder,
+        title = if (hasQuery) "Aucune session ne correspond" else "Aucune session pour le moment",
+        body = if (hasQuery) {
+            "Essayez un autre terme, ou effacez la recherche pour retrouver vos sessions."
+        } else {
+            "Créez votre première session Agent of Empires depuis le téléphone."
+        },
+        action = {
+            Button(
+                onClick = if (hasQuery) onClearQuery else onCreateSession,
+                shape = AoeShapes.Control,
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (hasQuery) "Effacer la recherche" else "Nouvelle session")
+            }
+        },
+    )
 }
