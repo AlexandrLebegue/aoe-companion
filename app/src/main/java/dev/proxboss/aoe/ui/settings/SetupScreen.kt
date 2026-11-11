@@ -36,13 +36,12 @@ fun SetupScreen(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 22.dp, vertical = 32.dp),
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
                     "AoE Companion",
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -50,7 +49,7 @@ fun SetupScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(32.dp))
                 ConnectionForm(
                     baseUrl = baseUrl,
                     token = token,
