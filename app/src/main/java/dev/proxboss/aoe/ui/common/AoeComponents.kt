@@ -69,6 +69,40 @@ fun AoeSectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Bouton Material 3 au rayon de contrôle partagé (14 dp). */
+@Composable
+fun AoeButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = AoeShapes.Control,
+        content = content,
+    )
+}
+
+/** Bouton secondaire Material 3 au rayon de contrôle partagé (14 dp). */
+@Composable
+fun AoeOutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    androidx.compose.material3.OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = AoeShapes.Control,
+        content = content,
+    )
+}
+
 /** Bouton principal unique de l'écran. */
 @Composable
 fun AoePrimaryButton(

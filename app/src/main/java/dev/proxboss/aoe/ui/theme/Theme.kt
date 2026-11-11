@@ -322,8 +322,9 @@ private val AoeTypography = Typography(
 )
 
 private val AoeShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
+    // Champs de formulaire Material 3 et menus : rayon de contrôle 14 dp.
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(24.dp),
