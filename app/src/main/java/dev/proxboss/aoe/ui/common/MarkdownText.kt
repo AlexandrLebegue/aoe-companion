@@ -51,8 +51,8 @@ fun MarkdownText(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                            RoundedCornerShape(6.dp),
+                            dev.proxboss.aoe.ui.theme.AoEThemeTokens.colors.codeBackground,
+                            RoundedCornerShape(8.dp),
                         )
                         .padding(8.dp),
                 )
@@ -134,7 +134,11 @@ private fun parseMarkdown(text: String): List<MarkdownBlock> {
     return blocks
 }
 
-fun inlineMarkdown(text: String): AnnotatedString = buildAnnotatedString {
+@Composable
+fun inlineMarkdown(text: String): AnnotatedString {
+    val linkColor = MaterialTheme.colorScheme.primary
+    val codeBackground = MaterialTheme.colorScheme.surfaceVariant
+    return buildAnnotatedString {
     val pattern = Regex("(\\*\\*[^*]+\\*\\*|`[^`]+`|\\[[^\\]]+]\\([^)]+\\)|_[^_]+_)")
     var cursor = 0
     for (match in pattern.findAll(text)) {
@@ -150,7 +154,7 @@ fun inlineMarkdown(text: String): AnnotatedString = buildAnnotatedString {
                 pushStyle(
                     SpanStyle(
                         fontFamily = FontFamily.Monospace,
-                        background = Color(0x33808080),
+                        background = codeBackground,
                         fontSize = 13.sp,
                     ),
                 )
@@ -161,7 +165,7 @@ fun inlineMarkdown(text: String): AnnotatedString = buildAnnotatedString {
                 val label = token.substring(1, token.indexOf("]("))
                 pushStyle(
                     SpanStyle(
-                        color = Color(0xFF7FB4FF),
+                        color = linkColor,
                         textDecoration = TextDecoration.Underline,
                     ),
                 )
@@ -178,4 +182,5 @@ fun inlineMarkdown(text: String): AnnotatedString = buildAnnotatedString {
         cursor = match.range.last + 1
     }
     if (cursor < text.length) append(text.substring(cursor))
+    }
 }

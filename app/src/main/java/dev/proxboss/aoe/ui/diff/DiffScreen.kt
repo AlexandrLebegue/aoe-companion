@@ -56,6 +56,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.proxboss.aoe.data.DiffBase
 import dev.proxboss.aoe.data.DiffFile
+import dev.proxboss.aoe.ui.common.AoeButton
+import dev.proxboss.aoe.ui.common.AoeOutlinedButton
+import dev.proxboss.aoe.ui.common.AoeShapes
+import dev.proxboss.aoe.ui.theme.AoEThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,7 +124,7 @@ fun DiffScreen(
                         IconButton(onClick = { viewModel.openRelative(1) }) {
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Fichier suivant")
                         }
-                        OutlinedButton(onClick = {
+                        AoeOutlinedButton(onClick = {
                             if (ui.showFileContent) viewModel.showPatch() else viewModel.showFullFile()
                         }) {
                             Text(if (ui.showFileContent) "Patch" else "Fichier")
@@ -165,12 +169,18 @@ fun DiffScreen(
             ui.error?.let { error ->
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    shape = AoeShapes.Control,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { viewModel.dismissError() }
-                        .padding(10.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .clickable { viewModel.dismissError() },
                 ) {
-                    Text(error, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
                 }
             }
             when {
@@ -232,19 +242,22 @@ private fun DiffFileList(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!warning.isNullOrBlank()) {
             item {
                 Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = AoEThemeTokens.colors.surfaceElevated,
+                    shape = AoeShapes.Control,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, AoEThemeTokens.colors.border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         warning,
-                        modifier = Modifier.padding(9.dp),
+                        modifier = Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -263,11 +276,12 @@ private fun DiffFileList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onOpen(file) },
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
-                shape = MaterialTheme.shapes.small,
+                color = AoEThemeTokens.colors.surfaceElevated,
+                shape = AoeShapes.InnerCard,
                 contentColor = MaterialTheme.colorScheme.onSurface,
+                border = androidx.compose.foundation.BorderStroke(1.dp, AoEThemeTokens.colors.border),
             ) {
-                Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             file.path,
@@ -295,7 +309,7 @@ private fun DiffFileList(
                         Text(
                             "+${file.additions}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF5FBF83),
+                            color = AoEThemeTokens.colors.success,
                         )
                         Text(
                             "−${file.deletions}",
@@ -382,7 +396,7 @@ private fun PatchLines(patch: String) {
             val line = lines[index]
             val color = when {
                 line.startsWith("+++") || line.startsWith("---") -> MaterialTheme.colorScheme.onSurfaceVariant
-                line.startsWith("+") -> Color(0xFF5FBF83)
+                line.startsWith("+") -> AoEThemeTokens.colors.success
                 line.startsWith("-") -> MaterialTheme.colorScheme.error
                 line.startsWith("@@") -> MaterialTheme.colorScheme.primary
                 line.startsWith("diff ") || line.startsWith("════") -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -488,7 +502,7 @@ private fun DiffBaseDialog(
             }
         },
         confirmButton = {
-            Button(
+            AoeButton(
                 onClick = {
                     onApply(selected?.repoName, value.trim().ifBlank { null })
                 },

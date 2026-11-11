@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import dev.proxboss.aoe.ui.common.AoeButton
+import dev.proxboss.aoe.ui.common.AoeOutlinedButton
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -54,7 +56,7 @@ fun ConnectionForm(
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = token,
             onValueChange = onTokenChange,
@@ -72,9 +74,9 @@ fun ConnectionForm(
                 }
             },
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(
+            AoeOutlinedButton(
                 onClick = onTest,
                 enabled = testState != ConnectionTestState.Testing,
             ) {
@@ -86,10 +88,10 @@ fun ConnectionForm(
                     Text("Tester")
                 }
             }
-            Spacer(Modifier.width(10.dp))
-            Button(onClick = onSave) { Text(saveLabel) }
+            Spacer(Modifier.width(12.dp))
+            AoeButton(onClick = onSave) { Text(saveLabel) }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         when (testState) {
             ConnectionTestState.Idle -> Unit
             ConnectionTestState.Testing -> Text(

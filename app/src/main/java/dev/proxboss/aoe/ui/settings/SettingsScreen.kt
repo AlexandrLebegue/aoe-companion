@@ -49,6 +49,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.proxboss.aoe.ui.theme.AoEThemeTokens
+import dev.proxboss.aoe.ui.common.AoeButton
+import dev.proxboss.aoe.ui.common.AoeOutlinedButton
 import dev.proxboss.aoe.util.TimeFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,7 +97,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 16.dp),
         ) {
             item {
                 SectionTitle("Connexion")
@@ -125,8 +128,8 @@ fun SettingsScreen(
                     )
                 }
                 Spacer(Modifier.height(20.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = AoEThemeTokens.colors.border)
+                Spacer(Modifier.height(16.dp))
             }
 
             item {
@@ -169,7 +172,7 @@ fun SettingsScreen(
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                     PackageManager.PERMISSION_GRANTED
                 ) {
-                    OutlinedButton(
+                    AoeOutlinedButton(
                         onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Autoriser les notifications Android") }
@@ -179,7 +182,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    OutlinedButton(
+                    AoeOutlinedButton(
                         onClick = {
                             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -189,19 +192,19 @@ fun SettingsScreen(
                     ) { Text("Ouvrir les réglages Android") }
                 }
                 Spacer(Modifier.height(20.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = AoEThemeTokens.colors.border)
+                Spacer(Modifier.height(16.dp))
             }
 
             item {
                 SectionTitle("Serveur")
-                OutlinedButton(
+                AoeOutlinedButton(
                     onClick = onOpenManagement,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Gestion du serveur (MCP, skills, plugins, profils, sécurité)") }
                 Spacer(Modifier.height(16.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = AoEThemeTokens.colors.border)
+                Spacer(Modifier.height(16.dp))
             }
 
             item {
@@ -227,7 +230,7 @@ fun SettingsScreen(
             }
 
             item {
-                OutlinedButton(
+                AoeOutlinedButton(
                     onClick = { confirmLogout = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -250,7 +253,7 @@ fun SettingsScreen(
             title = { Text("Se déconnecter ?") },
             text = { Text("Le jeton et la configuration de connexion seront effacés de cet appareil.") },
             confirmButton = {
-                Button(onClick = {
+                AoeButton(onClick = {
                     confirmLogout = false
                     viewModel.logout(onLoggedOut)
                 }) { Text("Se déconnecter") }
@@ -267,9 +270,8 @@ private fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(bottom = 10.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 12.dp),
     )
 }
 
@@ -284,7 +286,7 @@ private fun ToggleRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 8.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -325,7 +327,7 @@ private fun ThemeChoice(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = onClick)
