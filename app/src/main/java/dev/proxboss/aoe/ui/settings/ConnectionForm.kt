@@ -43,8 +43,13 @@ fun ConnectionForm(
     onTest: () -> Unit,
     onSave: () -> Unit,
     saveLabel: String = "Enregistrer",
+    reportBaseUrl: String? = null,
+    onReportBaseUrlChange: ((String) -> Unit)? = null,
+    reportKey: String? = null,
+    onReportKeyChange: ((String) -> Unit)? = null,
 ) {
     var tokenVisible by remember { mutableStateOf(false) }
+    var reportKeyVisible by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -74,6 +79,45 @@ fun ConnectionForm(
                 }
             },
         )
+        if (reportBaseUrl != null && onReportBaseUrlChange != null) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = reportBaseUrl,
+                onValueChange = onReportBaseUrlChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("URL de remontée des bugs") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                supportingText = {
+                    Text("Serveur qui collecte les rapports (ex. http://192.168.1.63:8099)")
+                },
+            )
+        }
+        if (reportKey != null && onReportKeyChange != null) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = reportKey,
+                onValueChange = onReportKeyChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Clé de remontée de bugs") },
+                singleLine = true,
+                visualTransformation = if (reportKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                supportingText = { Text("Fournie par le serveur AoE store (fichier report.token)") },
+                trailingIcon = {
+                    IconButton(onClick = { reportKeyVisible = !reportKeyVisible }) {
+                        Icon(
+                            imageVector = if (reportKeyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = if (reportKeyVisible) {
+                                "Masquer la clé de remontée de bugs"
+                            } else {
+                                "Afficher la clé de remontée de bugs"
+                            },
+                        )
+                    }
+                },
+            )
+        }
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             AoeOutlinedButton(

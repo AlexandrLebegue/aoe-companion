@@ -65,6 +65,8 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val baseUrl by viewModel.baseUrl.collectAsStateWithLifecycle()
     val token by viewModel.token.collectAsStateWithLifecycle()
+    val reportKey by viewModel.reportKey.collectAsStateWithLifecycle()
+    val reportBaseUrl by viewModel.reportBaseUrl.collectAsStateWithLifecycle()
     val testState by viewModel.testState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var confirmLogout by remember { mutableStateOf(false) }
@@ -111,6 +113,16 @@ fun SettingsScreen(
                     },
                     onTokenChange = {
                         viewModel.updateToken(it)
+                        connectionSaved = false
+                    },
+                    reportKey = reportKey,
+                    reportBaseUrl = reportBaseUrl,
+                    onReportBaseUrlChange = {
+                        viewModel.updateReportBaseUrl(it)
+                        connectionSaved = false
+                    },
+                    onReportKeyChange = {
+                        viewModel.updateReportKey(it)
                         connectionSaved = false
                     },
                     onTest = viewModel::testConnection,

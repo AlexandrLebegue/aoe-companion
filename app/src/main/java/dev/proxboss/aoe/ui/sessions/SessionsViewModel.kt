@@ -12,6 +12,7 @@ import dev.proxboss.aoe.model.Session
 import dev.proxboss.aoe.model.SessionFilter
 import dev.proxboss.aoe.model.SystemHealth
 import dev.proxboss.aoe.net.ApiResult
+import dev.proxboss.aoe.report.reportError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -131,6 +132,7 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                         loadGroups()
                     }
                     is ApiResult.Err -> {
+                        reportError(IllegalStateException(result.message), "Sessions/rafraichir")
                         _ui.value = _ui.value.copy(
                             refreshing = false,
                             loading = false,
@@ -164,7 +166,10 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                     loadGroups()
                     refresh()
                 }
-                is ApiResult.Err -> _ui.value = _ui.value.copy(message = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/creerGroupe")
+                    _ui.value = _ui.value.copy(message = result.message)
+                }
             }
         }
     }
@@ -182,7 +187,10 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                     loadGroups()
                     refresh()
                 }
-                is ApiResult.Err -> _ui.value = _ui.value.copy(message = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/renommerGroupe")
+                    _ui.value = _ui.value.copy(message = result.message)
+                }
             }
         }
     }
@@ -195,7 +203,10 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                     loadGroups()
                     refresh()
                 }
-                is ApiResult.Err -> _ui.value = _ui.value.copy(message = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/supprimerGroupe")
+                    _ui.value = _ui.value.copy(message = result.message)
+                }
             }
         }
     }
@@ -226,6 +237,7 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
             when (val result = repository.updateWorkspaceOrdering(order)) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(message = "Ordre des workspaces enregistré")
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/ordonnerWorkspaces")
                     store.setWorkspaceOrdering(previous)
                     _ui.value = recompute(
                         _ui.value.copy(workspaceOrdering = previous, message = result.message),
@@ -276,7 +288,10 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                     delay(300)
                     refresh()
                 }
-                is ApiResult.Err -> _ui.value = _ui.value.copy(message = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/reordonner")
+                    _ui.value = _ui.value.copy(message = result.message)
+                }
             }
         }
     }
@@ -285,7 +300,9 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             when (val result = repository.fetchHealth()) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(health = result.value)
-                is ApiResult.Err -> Unit
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/chargerSante")
+                }
             }
         }
     }
@@ -296,7 +313,9 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                 is ApiResult.Ok -> {
                     _ui.value = recompute(_ui.value.copy(groupsInfo = result.value))
                 }
-                is ApiResult.Err -> Unit
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/chargerGroupes")
+                }
             }
         }
     }
@@ -316,7 +335,9 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                         _ui.value = _ui.value.copy(searchHits = result.value)
                     }
                 }
-                is ApiResult.Err -> Unit
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/rechercher")
+                }
             }
         }
     }
@@ -407,6 +428,7 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                     refresh()
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/corbeille")
                     store.upsert(previous)
                     _ui.value = _ui.value.copy(undoTrashSession = null, message = result.message)
                 }
@@ -497,6 +519,7 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Sessions/actionSession")
                     store.upsert(previous)
                     _ui.value = _ui.value.copy(message = result.message)
                 }
@@ -559,6 +582,7 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            reportError(t, "Sessions/fluxStatut")
             _ui.value = _ui.value.copy(live = false)
             signal.trySend(Unit)
         }

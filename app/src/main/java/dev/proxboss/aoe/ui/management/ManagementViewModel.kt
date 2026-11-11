@@ -18,6 +18,7 @@ import dev.proxboss.aoe.model.SkillsView
 import dev.proxboss.aoe.model.SystemHealth
 import dev.proxboss.aoe.model.UpdateStatusInfo
 import dev.proxboss.aoe.net.ApiResult
+import dev.proxboss.aoe.report.reportError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -90,6 +91,16 @@ class ManagementViewModel(application: Application) : AndroidViewModel(applicati
             val health = repository.fetchHealth()
             val update = repository.fetchUpdateStatus()
             val logs = repository.fetchLogs()
+            listOf(
+                "chargerAPropos" to about,
+                "chargerSante" to health,
+                "chargerMiseAJour" to update,
+                "chargerJournaux" to logs,
+            ).forEach { (label, result) ->
+                if (result is ApiResult.Err) {
+                    reportError(IllegalStateException(result.message), "Management/$label")
+                }
+            }
             _ui.value = _ui.value.copy(
                 about = (about as? ApiResult.Ok)?.value ?: _ui.value.about,
                 health = (health as? ApiResult.Ok)?.value ?: _ui.value.health,
@@ -104,7 +115,10 @@ class ManagementViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             when (val result = repository.fetchMcpServers()) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(mcp = result.value, mcpError = null)
-                is ApiResult.Err -> _ui.value = _ui.value.copy(mcpError = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Management/chargerMcp")
+                    _ui.value = _ui.value.copy(mcpError = result.message)
+                }
             }
         }
     }
@@ -147,7 +161,10 @@ class ManagementViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             when (val result = repository.fetchSkills()) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(skills = result.value, skillsError = null)
-                is ApiResult.Err -> _ui.value = _ui.value.copy(skillsError = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Management/chargerSkills")
+                    _ui.value = _ui.value.copy(skillsError = result.message)
+                }
             }
         }
     }
@@ -157,10 +174,13 @@ class ManagementViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             when (val result = repository.fetchSkillDetail(source, directory)) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(skillDetail = result.value, skillDetailLoading = false)
-                is ApiResult.Err -> _ui.value = _ui.value.copy(
-                    skillDetailLoading = false,
-                    skillsError = result.message,
-                )
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Management/ouvrirSkill")
+                    _ui.value = _ui.value.copy(
+                        skillDetailLoading = false,
+                        skillsError = result.message,
+                    )
+                }
             }
         }
     }
@@ -203,6 +223,14 @@ class ManagementViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val plugins = repository.fetchPlugins()
             val updates = repository.fetchPluginUpdates()
+            listOf(
+                "chargerPlugins" to plugins,
+                "chargerMisesAJourPlugins" to updates,
+            ).forEach { (label, result) ->
+                if (result is ApiResult.Err) {
+                    reportError(IllegalStateException(result.message), "Management/$label")
+                }
+            }
             _ui.value = _ui.value.copy(
                 plugins = (plugins as? ApiResult.Ok)?.value ?: _ui.value.plugins,
                 pluginsError = (plugins as? ApiResult.Err)?.message,
@@ -228,10 +256,13 @@ class ManagementViewModel(application: Application) : AndroidViewModel(applicati
                     profilesLoaded = true,
                     profilesError = null,
                 )
-                is ApiResult.Err -> _ui.value = _ui.value.copy(
-                    profilesLoaded = true,
-                    profilesError = result.message,
-                )
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "Management/chargerProfils")
+                    _ui.value = _ui.value.copy(
+                        profilesLoaded = true,
+                        profilesError = result.message,
+                    )
+                }
             }
         }
     }
@@ -264,6 +295,14 @@ class ManagementViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val devices = repository.fetchDevices()
             val passkeys = repository.fetchPasskeys()
+            listOf(
+                "chargerAppareils" to devices,
+                "chargerPasskeys" to passkeys,
+            ).forEach { (label, result) ->
+                if (result is ApiResult.Err) {
+                    reportError(IllegalStateException(result.message), "Management/$label")
+                }
+            }
             _ui.value = _ui.value.copy(
                 devices = (devices as? ApiResult.Ok)?.value.orEmpty(),
                 passkeys = (passkeys as? ApiResult.Ok)?.value.orEmpty(),
@@ -299,7 +338,10 @@ class ManagementViewModel(application: Application) : AndroidViewModel(applicati
                 _ui.value = _ui.value.copy(message = success)
                 reload()
             }
-            is ApiResult.Err -> _ui.value = _ui.value.copy(message = result.message)
+            is ApiResult.Err -> {
+                reportError(IllegalStateException(result.message), "Management/action")
+                _ui.value = _ui.value.copy(message = result.message)
+            }
         }
     }
 }

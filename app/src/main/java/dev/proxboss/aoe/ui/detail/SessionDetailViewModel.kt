@@ -20,6 +20,7 @@ import dev.proxboss.aoe.model.Session
 import dev.proxboss.aoe.model.TranscriptDelta
 import dev.proxboss.aoe.model.TranscriptDisplay
 import dev.proxboss.aoe.net.ApiResult
+import dev.proxboss.aoe.report.reportError
 import dev.proxboss.aoe.util.Ansi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -182,6 +183,7 @@ class SessionDetailViewModel(
                     loadQueue()
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/envoyerPrompt")
                     builder.clearOptimistic()
                     _ui.value = _ui.value.copy(sending = false, error = result.message)
                     publishRows()
@@ -204,7 +206,10 @@ class SessionDetailViewModel(
         viewModelScope.launch {
             when (val result = repository.listQueue(sessionId)) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(queuedPrompts = result.value, queueLoading = false)
-                is ApiResult.Err -> _ui.value = _ui.value.copy(queueLoading = false)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/chargerFile")
+                    _ui.value = _ui.value.copy(queueLoading = false)
+                }
             }
         }
     }
@@ -243,6 +248,7 @@ class SessionDetailViewModel(
                         loadQueue()
                     }
                     result is ApiResult.Err -> {
+                        reportError(IllegalStateException(result.message), "SessionDetail/envoyerPromptEnFile")
                         _ui.value = _ui.value.copy(error = result.message)
                         loadQueue()
                     }
@@ -263,7 +269,10 @@ class SessionDetailViewModel(
         viewModelScope.launch {
             when (val result = repository.editQueuedPrompt(sessionId, prompt.id, trimmed)) {
                 is ApiResult.Ok -> Unit
-                is ApiResult.Err -> _ui.value = _ui.value.copy(queuedPrompts = previous, error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/modifierPromptEnFile")
+                    _ui.value = _ui.value.copy(queuedPrompts = previous, error = result.message)
+                }
             }
         }
     }
@@ -274,7 +283,10 @@ class SessionDetailViewModel(
         viewModelScope.launch {
             when (val result = repository.removeQueuedPrompt(sessionId, prompt.id)) {
                 is ApiResult.Ok -> Unit
-                is ApiResult.Err -> _ui.value = _ui.value.copy(queuedPrompts = previous, error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/supprimerPromptEnFile")
+                    _ui.value = _ui.value.copy(queuedPrompts = previous, error = result.message)
+                }
             }
         }
     }
@@ -285,7 +297,10 @@ class SessionDetailViewModel(
         viewModelScope.launch {
             when (val result = repository.clearQueue(sessionId)) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(notice = "File d'attente vidée")
-                is ApiResult.Err -> _ui.value = _ui.value.copy(queuedPrompts = previous, error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/viderFile")
+                    _ui.value = _ui.value.copy(queuedPrompts = previous, error = result.message)
+                }
             }
         }
     }
@@ -299,7 +314,10 @@ class SessionDetailViewModel(
                     _ui.value = _ui.value.copy(imageUploading = false, notice = "Image collée dans la session.")
                     onPath(result.value)
                 }
-                is ApiResult.Err -> _ui.value = _ui.value.copy(imageUploading = false, error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/collerImage")
+                    _ui.value = _ui.value.copy(imageUploading = false, error = result.message)
+                }
             }
         }
     }
@@ -334,6 +352,7 @@ class SessionDetailViewModel(
                     )
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/repondreApprobation")
                     _ui.value = _ui.value.copy(approvalAction = null, error = result.message)
                 }
             }
@@ -365,7 +384,10 @@ class SessionDetailViewModel(
                         configAction = null,
                     )
                 }
-                is ApiResult.Err -> _ui.value = _ui.value.copy(configAction = null, error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/changerMode")
+                    _ui.value = _ui.value.copy(configAction = null, error = result.message)
+                }
             }
         }
     }
@@ -385,6 +407,7 @@ class SessionDetailViewModel(
                     refreshSession()
                     _ui.value = _ui.value.copy(viewSwitching = false)
                     if (terminal is ApiResult.Err) {
+                        reportError(IllegalStateException(terminal.message), "SessionDetail/basculerTerminal")
                         _ui.value = _ui.value.copy(error = terminal.message)
                         startAcp()
                     } else {
@@ -393,6 +416,7 @@ class SessionDetailViewModel(
                     }
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(disabled.message), "SessionDetail/desactiverAcp")
                     _ui.value = _ui.value.copy(viewSwitching = false, error = disabled.message)
                     reconnectSoon(1_000)
                 }
@@ -416,6 +440,7 @@ class SessionDetailViewModel(
                     startAcp()
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(enabled.message), "SessionDetail/activerAcp")
                     _ui.value = _ui.value.copy(viewSwitching = false, error = enabled.message)
                     startTerminal()
                 }
@@ -429,7 +454,10 @@ class SessionDetailViewModel(
         viewModelScope.launch {
             when (val result = repository.fetchAcpAgents()) {
                 is ApiResult.Ok -> _ui.value = _ui.value.copy(acpAgents = result.value, acpAgentsLoading = false)
-                is ApiResult.Err -> _ui.value = _ui.value.copy(acpAgentsLoading = false)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/chargerAgents")
+                    _ui.value = _ui.value.copy(acpAgentsLoading = false)
+                }
             }
         }
     }
@@ -452,6 +480,7 @@ class SessionDetailViewModel(
                     refreshSession()
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/changerAgent")
                     _ui.value = _ui.value.copy(switchingAgent = null, error = result.message)
                     reconnectSoon(1_500)
                 }
@@ -476,7 +505,10 @@ class SessionDetailViewModel(
                         configAction = null,
                     )
                 }
-                is ApiResult.Err -> _ui.value = _ui.value.copy(configAction = null, error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/changerOption")
+                    _ui.value = _ui.value.copy(configAction = null, error = result.message)
+                }
             }
         }
     }
@@ -489,7 +521,10 @@ class SessionDetailViewModel(
         viewModelScope.launch {
             when (val result = repository.setMuted(sessionId, !muted)) {
                 is ApiResult.Ok -> Unit
-                is ApiResult.Err -> _ui.value = _ui.value.copy(error = result.message)
+                is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/reglerNotifications")
+                    _ui.value = _ui.value.copy(error = result.message)
+                }
             }
         }
     }
@@ -516,6 +551,7 @@ class SessionDetailViewModel(
                     if (reconnectAfter) reconnectSoon(1_200)
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/actionSession")
                     _ui.value = _ui.value.copy(sessionAction = null, error = result.message)
                     if (closeStream) reconnectSoon(1_500)
                 }
@@ -529,6 +565,7 @@ class SessionDetailViewModel(
                 _ui.value = _ui.value.copy(offline = false)
             }
             is ApiResult.Err -> {
+                reportError(IllegalStateException(result.message), "SessionDetail/rafraichirSession")
                 _ui.value = _ui.value.copy(offline = true)
             }
         }
@@ -594,6 +631,7 @@ class SessionDetailViewModel(
                     before = next
                 }
                 is ApiResult.Err -> {
+                    reportError(IllegalStateException(result.message), "SessionDetail/chargerHistorique")
                     failure = result.message
                     break
                 }
@@ -662,6 +700,7 @@ class SessionDetailViewModel(
                         if (collected.isNotEmpty() || !hasMore) break
                     }
                     is ApiResult.Err -> {
+                        reportError(IllegalStateException(result.message), "SessionDetail/chargerPlusAnciens")
                         failure = result.message
                         break
                     }
@@ -715,7 +754,9 @@ class SessionDetailViewModel(
                 if (page.highestSeq > lastLiveSeq) lastLiveSeq = page.highestSeq
                 publishRows()
             }
-            is ApiResult.Err -> Unit
+            is ApiResult.Err -> {
+                reportError(IllegalStateException(result.message), "SessionDetail/resynchroniserHistorique")
+            }
         }
     }
 
@@ -809,6 +850,7 @@ class SessionDetailViewModel(
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
             if (socket !== webSocket) return
+            reportError(t, "SessionDetail/fluxAcp")
             socket = null
             acpFailed = true
             viewModelScope.launch(Dispatchers.Main.immediate) { handleLiveFailure() }
@@ -873,7 +915,10 @@ class SessionDetailViewModel(
 
         override fun onMessage(webSocket: WebSocket, text: String) {
             if (socket !== webSocket) return
-            val root = runCatching { JSONObject(text) }.getOrNull() ?: return
+            val root = runCatching { JSONObject(text) }.getOrElse {
+                reportError(it, "SessionDetail/parserTerminal")
+                return
+            }
             if (root.optString("type") != "frame") return
             val content = root.optString("content")
             val clean = Ansi.tail(Ansi.strip(content), 400)
@@ -884,6 +929,7 @@ class SessionDetailViewModel(
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
             if (socket !== webSocket) return
+            reportError(t, "SessionDetail/fluxTerminal")
             terminalFailed = true
             viewModelScope.launch(Dispatchers.Main.immediate) {
                 fallbackOrRetry("Terminal indisponible")
