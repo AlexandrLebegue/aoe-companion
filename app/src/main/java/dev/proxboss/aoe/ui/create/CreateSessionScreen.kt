@@ -68,6 +68,11 @@ import dev.proxboss.aoe.model.ConfigOptionChoice
 import dev.proxboss.aoe.model.CreationTrustReview
 import dev.proxboss.aoe.model.DirEntry
 import dev.proxboss.aoe.model.RecentProject
+import dev.proxboss.aoe.ui.common.AoeButton
+import dev.proxboss.aoe.ui.common.AoeOutlinedButton
+import dev.proxboss.aoe.ui.common.AoeErrorBanner
+import dev.proxboss.aoe.ui.common.AoeShapes
+import dev.proxboss.aoe.ui.theme.AoEThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,8 +121,8 @@ fun CreateSessionScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     ui.loadError?.let { error ->
                         item { ErrorBanner(error, viewModel::dismissLoadError) }
@@ -139,7 +144,7 @@ fun CreateSessionScreen(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                OutlinedButton(
+                                AoeOutlinedButton(
                                     onClick = viewModel::openFolderPicker,
                                     enabled = !ui.scratch && !ui.creating,
                                 ) { Text("Choisir") }
@@ -359,7 +364,7 @@ fun CreateSessionScreen(
                     }
 
                     item {
-                        Button(
+                        AoeButton(
                             onClick = viewModel::startCreate,
                             enabled = ui.canCreate,
                             modifier = Modifier.fillMaxWidth(),
@@ -401,17 +406,17 @@ fun CreateSessionScreen(
 @Composable
 private fun FormSection(title: String, content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        shape = AoeShapes.Card,
+        color = AoEThemeTokens.colors.surfaceElevated,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, AoEThemeTokens.colors.border),
     ) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(20.dp)) {
             Text(
                 title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 8.dp),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 12.dp),
             )
             content()
         }
@@ -430,11 +435,11 @@ private fun ToggleLine(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled) { onChange(!checked) }
-            .padding(vertical = 4.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -479,7 +484,7 @@ private fun AgentPicker(
     var open by remember { mutableStateOf(false) }
     val current = agents.firstOrNull { it.name == selected }
     Box {
-        OutlinedButton(
+        AoeOutlinedButton(
             onClick = { open = true },
             enabled = enabled && agents.isNotEmpty(),
             modifier = Modifier.fillMaxWidth(),
@@ -543,7 +548,7 @@ private fun ChoicePicker(
         ?: value?.takeIf { it.isNotBlank() }
         ?: defaultLabel
     Box {
-        OutlinedButton(
+        AoeOutlinedButton(
             onClick = { open = true },
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
@@ -600,7 +605,7 @@ private fun BranchPicker(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(
+        AoeOutlinedButton(
             onClick = { open = true },
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
@@ -644,26 +649,7 @@ private fun BranchPicker(
 
 @Composable
 private fun ErrorBanner(message: String, onDismiss: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.errorContainer,
-        shape = RoundedCornerShape(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                message,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-            )
-            TextButton(onClick = onDismiss) { Text("OK") }
-        }
-    }
+    AoeErrorBanner(message = message, onDismiss = onDismiss)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -726,7 +712,7 @@ private fun FolderPickerDialog(
                                 enabled = !ui.browseLoading,
                             )
                             Spacer(Modifier.weight(1f))
-                            Button(onClick = onChoose, enabled = ui.browsePath.isNotBlank()) {
+                            AoeButton(onClick = onChoose, enabled = ui.browsePath.isNotBlank()) {
                                 Icon(Icons.Default.Check, contentDescription = null)
                                 Spacer(Modifier.width(5.dp))
                                 Text("Choisir ce dossier")
@@ -743,7 +729,7 @@ private fun FolderPickerDialog(
                     ui.browseError?.let { error ->
                         Text(
                             error,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -779,7 +765,7 @@ private fun DirectoryRow(entry: DirEntry, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 11.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -862,7 +848,7 @@ private fun TrustDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onApprove, enabled = !applying) {
+            AoeButton(onClick = onApprove, enabled = !applying) {
                 if (applying) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 } else {
