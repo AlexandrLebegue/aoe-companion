@@ -43,8 +43,11 @@ fun ConnectionForm(
     onTest: () -> Unit,
     onSave: () -> Unit,
     saveLabel: String = "Enregistrer",
+    reportKey: String? = null,
+    onReportKeyChange: ((String) -> Unit)? = null,
 ) {
     var tokenVisible by remember { mutableStateOf(false) }
+    var reportKeyVisible by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -74,6 +77,31 @@ fun ConnectionForm(
                 }
             },
         )
+        if (reportKey != null && onReportKeyChange != null) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = reportKey,
+                onValueChange = onReportKeyChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Clé de remontée de bugs") },
+                singleLine = true,
+                visualTransformation = if (reportKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                supportingText = { Text("Fournie par le serveur AoE store (fichier report.token)") },
+                trailingIcon = {
+                    IconButton(onClick = { reportKeyVisible = !reportKeyVisible }) {
+                        Icon(
+                            imageVector = if (reportKeyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = if (reportKeyVisible) {
+                                "Masquer la clé de remontée de bugs"
+                            } else {
+                                "Afficher la clé de remontée de bugs"
+                            },
+                        )
+                    }
+                },
+            )
+        }
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             AoeOutlinedButton(

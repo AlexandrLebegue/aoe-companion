@@ -8,6 +8,7 @@ import dev.proxboss.aoe.data.AppSettings
 import dev.proxboss.aoe.data.DEFAULT_BASE_URL
 import dev.proxboss.aoe.net.AoeClient
 import dev.proxboss.aoe.net.ApiResult
+import dev.proxboss.aoe.report.ReportConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +38,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _token = MutableStateFlow("")
     val token: StateFlow<String> = _token.asStateFlow()
 
+    private val _reportKey = MutableStateFlow("")
+    val reportKey: StateFlow<String> = _reportKey.asStateFlow()
+
     private val _testState = MutableStateFlow<ConnectionTestState>(ConnectionTestState.Idle)
     val testState: StateFlow<ConnectionTestState> = _testState.asStateFlow()
 
@@ -45,6 +49,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             val current = container.settings.current()
             _baseUrl.value = current.baseUrl
             _token.value = current.token
+            _reportKey.value = current.reportKey
+            ReportConfig.setReportKey(current.reportKey, getApplication<Application>())
         }
     }
 
@@ -56,6 +62,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun updateToken(value: String) {
         _token.value = value
         _testState.value = ConnectionTestState.Idle
+    }
+
+    fun updateReportKey(value: String) {
+        _reportKey.value = value
     }
 
     fun testConnection() {
@@ -74,6 +84,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val target = AoeClient.normalizeBaseUrl(_baseUrl.value)
             container.settings.saveConnection(target, _token.value)
+            container.settings.setReportKey(_reportKey.value)
+            ReportConfig.setReportKey(_reportKey.value, getApplication<Application>())
             container.client.configure(target, _token.value)
             onSaved()
         }

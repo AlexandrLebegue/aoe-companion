@@ -23,6 +23,7 @@ data class AppSettings(
     val configured: Boolean = false,
     val baseUrl: String = DEFAULT_BASE_URL,
     val token: String = "",
+    val reportKey: String = "",
     val notificationsEnabled: Boolean = true,
     val quietHoursEnabled: Boolean = false,
     val quietStartMinute: Int = 22 * 60,
@@ -40,6 +41,7 @@ class SettingsRepository(private val context: Context) {
         val configured = booleanPreferencesKey("configured")
         val baseUrl = stringPreferencesKey("base_url")
         val token = stringPreferencesKey("token")
+        val reportKey = stringPreferencesKey("report_key")
         val notificationsEnabled = booleanPreferencesKey("notifications_enabled")
         val quietHoursEnabled = booleanPreferencesKey("quiet_hours_enabled")
         val quietStart = intPreferencesKey("quiet_start_minute")
@@ -57,6 +59,7 @@ class SettingsRepository(private val context: Context) {
                 configured = preferences[Keys.configured] ?: false,
                 baseUrl = preferences[Keys.baseUrl] ?: DEFAULT_BASE_URL,
                 token = preferences[Keys.token] ?: "",
+                reportKey = preferences[Keys.reportKey] ?: "",
                 notificationsEnabled = preferences[Keys.notificationsEnabled] ?: true,
                 quietHoursEnabled = preferences[Keys.quietHoursEnabled] ?: false,
                 quietStartMinute = preferences[Keys.quietStart] ?: (22 * 60),
@@ -89,6 +92,10 @@ class SettingsRepository(private val context: Context) {
             preferences[Keys.token] = ""
             preferences[Keys.configured] = false
         }
+    }
+
+    suspend fun setReportKey(value: String) {
+        context.settingsDataStore.edit { it[Keys.reportKey] = value.trim() }
     }
 
     suspend fun setNotificationsEnabled(enabled: Boolean) {
