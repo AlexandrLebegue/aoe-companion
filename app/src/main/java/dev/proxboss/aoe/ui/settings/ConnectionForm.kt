@@ -43,6 +43,8 @@ fun ConnectionForm(
     onTest: () -> Unit,
     onSave: () -> Unit,
     saveLabel: String = "Enregistrer",
+    reportBaseUrl: String? = null,
+    onReportBaseUrlChange: ((String) -> Unit)? = null,
     reportKey: String? = null,
     onReportKeyChange: ((String) -> Unit)? = null,
 ) {
@@ -77,6 +79,20 @@ fun ConnectionForm(
                 }
             },
         )
+        if (reportBaseUrl != null && onReportBaseUrlChange != null) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = reportBaseUrl,
+                onValueChange = onReportBaseUrlChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("URL de remontée des bugs") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                supportingText = {
+                    Text("Serveur qui collecte les rapports (ex. http://192.168.1.63:8099)")
+                },
+            )
+        }
         if (reportKey != null && onReportKeyChange != null) {
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(

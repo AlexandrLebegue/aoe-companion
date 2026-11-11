@@ -16,6 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 const val DEFAULT_BASE_URL = ""
+const val DEFAULT_REPORT_BASE_URL = "http://192.168.1.63:8099"
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "aoe_settings")
 
@@ -24,6 +25,7 @@ data class AppSettings(
     val baseUrl: String = DEFAULT_BASE_URL,
     val token: String = "",
     val reportKey: String = "",
+    val reportBaseUrl: String = DEFAULT_REPORT_BASE_URL,
     val notificationsEnabled: Boolean = true,
     val quietHoursEnabled: Boolean = false,
     val quietStartMinute: Int = 22 * 60,
@@ -42,6 +44,7 @@ class SettingsRepository(private val context: Context) {
         val baseUrl = stringPreferencesKey("base_url")
         val token = stringPreferencesKey("token")
         val reportKey = stringPreferencesKey("report_key")
+        val reportBaseUrl = stringPreferencesKey("report_base_url")
         val notificationsEnabled = booleanPreferencesKey("notifications_enabled")
         val quietHoursEnabled = booleanPreferencesKey("quiet_hours_enabled")
         val quietStart = intPreferencesKey("quiet_start_minute")
@@ -60,6 +63,7 @@ class SettingsRepository(private val context: Context) {
                 baseUrl = preferences[Keys.baseUrl] ?: DEFAULT_BASE_URL,
                 token = preferences[Keys.token] ?: "",
                 reportKey = preferences[Keys.reportKey] ?: "",
+                reportBaseUrl = preferences[Keys.reportBaseUrl] ?: DEFAULT_REPORT_BASE_URL,
                 notificationsEnabled = preferences[Keys.notificationsEnabled] ?: true,
                 quietHoursEnabled = preferences[Keys.quietHoursEnabled] ?: false,
                 quietStartMinute = preferences[Keys.quietStart] ?: (22 * 60),
@@ -96,6 +100,12 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setReportKey(value: String) {
         context.settingsDataStore.edit { it[Keys.reportKey] = value.trim() }
+    }
+
+    suspend fun setReportBaseUrl(value: String) {
+        context.settingsDataStore.edit {
+            it[Keys.reportBaseUrl] = value.trim().trimEnd('/')
+        }
     }
 
     suspend fun setNotificationsEnabled(enabled: Boolean) {

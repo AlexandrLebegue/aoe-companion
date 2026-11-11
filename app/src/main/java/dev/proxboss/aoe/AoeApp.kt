@@ -18,7 +18,7 @@ class AoeApp : AoEApplication() {
         registerLifecycleRetries()
         container.scope.launch {
             container.settings.settings.collect { settings ->
-                ReportConfig.updateBaseUrl(settings.baseUrl)
+                ReportConfig.updateBaseUrl(settings.reportBaseUrl)
             }
         }
         ReportQueue.retryNow()
