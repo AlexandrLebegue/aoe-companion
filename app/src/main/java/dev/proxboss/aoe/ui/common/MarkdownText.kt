@@ -23,7 +23,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private sealed interface MarkdownBlock {
+internal sealed interface MarkdownBlock {
     data class Paragraph(val text: String) : MarkdownBlock
     data class Bullet(val text: String) : MarkdownBlock
     data class Heading(val level: Int, val text: String) : MarkdownBlock
@@ -36,7 +36,7 @@ fun MarkdownText(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
 ) {
-    val blocks = remember(text) { parseMarkdown(text) }
+    val blocks = remember(text) { parseMarkdownBlocks(text) }
     Column(modifier = modifier) {
         blocks.forEachIndexed { index, block ->
             if (index > 0) {
@@ -75,7 +75,7 @@ fun MarkdownText(
     }
 }
 
-private fun parseMarkdown(text: String): List<MarkdownBlock> {
+internal fun parseMarkdownBlocks(text: String): List<MarkdownBlock> {
     val blocks = ArrayList<MarkdownBlock>()
     val paragraph = StringBuilder()
     val code = StringBuilder()
