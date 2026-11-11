@@ -582,7 +582,7 @@ private fun ChoicePicker(
                     text = {
                         Text(
                             choice.name,
-                            fontWeight = if (choice.value == value) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (choice.value == value) FontWeight.SemiBold else FontWeight.Normal,
                         )
                     },
                     onClick = {
@@ -634,7 +634,7 @@ private fun BranchPicker(
                     text = {
                         Text(
                             branch.name + if (branch.isCurrent) "  (actuelle)" else "",
-                            fontWeight = if (branch.name == selected) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (branch.name == selected) FontWeight.SemiBold else FontWeight.Normal,
                         )
                     },
                     onClick = {

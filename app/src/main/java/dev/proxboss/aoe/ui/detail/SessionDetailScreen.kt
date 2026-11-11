@@ -679,7 +679,6 @@ private fun MessageRow(item: MessageDisplay) {
                 Text(
                     item.text,
                     style = MaterialTheme.typography.bodySmall,
-                    fontStyle = FontStyle.Italic,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 12,
                     overflow = TextOverflow.Ellipsis,
@@ -883,7 +882,7 @@ private fun ApprovalCard(
                         else -> "Approbation requise"
                     },
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -1094,7 +1093,7 @@ private fun ConfigSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 8.dp),
         ) {
-            Text("Réglages de session", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Réglages de session", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             ui.session?.let {
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -1249,7 +1248,7 @@ private fun ModePickerRow(
                     text = {
                         Text(
                             choice.name,
-                            fontWeight = if (choice.value == current) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (choice.value == current) FontWeight.SemiBold else FontWeight.Normal,
                         )
                     },
                     onClick = {
@@ -1305,7 +1304,7 @@ private fun ConfigPicker(
                     text = {
                         Text(
                             choice.name,
-                            fontWeight = if (choice.value == option.currentValue) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (choice.value == option.currentValue) FontWeight.SemiBold else FontWeight.Normal,
                         )
                     },
                     onClick = {

@@ -297,7 +297,7 @@ private fun ServerTab(
         ui.about?.let { about ->
             item {
                 SectionCard("Serveur") {
-                    Text("AoE ${about.version}", fontWeight = FontWeight.Bold)
+                    Text("AoE ${about.version}", fontWeight = FontWeight.SemiBold)
                     Text("Profil : ${about.profile.ifBlank { "?" }}")
                     Text("Authentification : ${about.authMode}")
                     if (about.readOnly) Text("Mode lecture seule", color = MaterialTheme.colorScheme.error)
@@ -307,7 +307,7 @@ private fun ServerTab(
         ui.health?.let { health ->
             item {
                 SectionCard("Santé") {
-                    Text("État : ${health.status}", fontWeight = FontWeight.Bold)
+                    Text("État : ${health.status}", fontWeight = FontWeight.SemiBold)
                     health.cpuFraction?.let { Text("CPU : ${"%.0f".format(it * 100)} %") }
                     if (health.memoryTotalBytes > 0) {
                         Text(
