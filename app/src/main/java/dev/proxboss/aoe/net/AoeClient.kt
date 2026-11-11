@@ -1,5 +1,6 @@
 package dev.proxboss.aoe.net
 
+import dev.proxboss.aoe.report.ActionRecorder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -126,6 +127,7 @@ class AoeClient(
             try {
                 http.newCall(requestBuilder.build()).execute().use { response ->
                     val text = response.body?.string().orEmpty()
+                    ActionRecorder.http(method, path, response.code)
                     if (response.code == 401) {
                         onUnauthorized?.invoke()
                     }
@@ -138,7 +140,9 @@ class AoeClient(
                     )
                 }
             } catch (error: Exception) {
-                ApiResult.Err(friendlyNetworkError(error))
+                val reason = friendlyNetworkError(error)
+                ActionRecorder.networkError(method, path, reason)
+                ApiResult.Err(reason)
             }
         }
 
