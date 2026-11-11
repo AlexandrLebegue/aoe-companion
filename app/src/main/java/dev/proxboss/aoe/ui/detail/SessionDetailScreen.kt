@@ -103,8 +103,12 @@ import dev.proxboss.aoe.model.Session
 import dev.proxboss.aoe.model.SessionStatus
 import dev.proxboss.aoe.model.ToolDisplay
 import dev.proxboss.aoe.model.UserDisplay
+import dev.proxboss.aoe.ui.common.AoeButton
+import dev.proxboss.aoe.ui.common.AoeOutlinedButton
+import dev.proxboss.aoe.ui.common.AoeShapes
 import dev.proxboss.aoe.ui.common.MarkdownText
 import dev.proxboss.aoe.ui.common.StatusPill
+import dev.proxboss.aoe.ui.theme.AoEThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -278,7 +282,7 @@ fun SessionDetailScreen(
                                 )
                             }
                             Spacer(Modifier.height(14.dp))
-                            OutlinedButton(onClick = viewModel::retryConnection) {
+                            AoeOutlinedButton(onClick = viewModel::retryConnection) {
                                 Icon(Icons.Default.Refresh, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
                                 Text("Reconnecter")
@@ -358,27 +362,31 @@ fun SessionDetailScreen(
                 }
             } else if (ui.session?.status == SessionStatus.WAITING && ui.transport != DetailTransport.TERMINAL) {
                 Surface(
-                    color = Color(0xFFF0A43A).copy(alpha = 0.15f),
+                    color = AoEThemeTokens.colors.surfaceElevated,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(8.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    shape = AoeShapes.Control,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        AoEThemeTokens.colors.warning.copy(alpha = 0.6f),
+                    ),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             Icons.Default.Warning,
                             contentDescription = null,
-                            tint = Color(0xFFF0A43A),
-                            modifier = Modifier.size(16.dp),
+                            tint = AoEThemeTokens.colors.warning,
+                            modifier = Modifier.size(18.dp),
                         )
-                        Spacer(Modifier.width(7.dp))
+                        Spacer(Modifier.width(12.dp))
                         Text(
                             "L'agent attend une réponse.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFF0A43A),
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
@@ -429,7 +437,7 @@ fun SessionDetailScreen(
                 )
             },
             confirmButton = {
-                Button(onClick = {
+                AoeButton(onClick = {
                     showSwitchView = false
                     if (ui.transport == DetailTransport.TERMINAL) {
                         viewModel.switchToStructured()
@@ -489,7 +497,7 @@ private fun SessionHeader(ui: SessionDetailUiState) {
             )
         }
         if (ui.control.cancelling) {
-            Text("annulation…", style = MaterialTheme.typography.labelSmall, color = Color(0xFFF0A43A))
+            Text("annulation…", style = MaterialTheme.typography.labelSmall, color = AoEThemeTokens.colors.warning)
         }
         if (ui.control.turnActive) {
             Text("tour en cours", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -560,11 +568,11 @@ private fun Banner(text: String, error: Boolean, onDismiss: (() -> Unit)?) {
         color = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 3.dp),
-        shape = RoundedCornerShape(8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = AoeShapes.Control,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -592,7 +600,7 @@ private fun Banner(text: String, error: Boolean, onDismiss: (() -> Unit)?) {
 @Composable
 private fun TerminalPane(text: String, scrollState: androidx.compose.foundation.ScrollState) {
     Surface(
-        color = Color(0xFF0B0E10),
+        color = AoEThemeTokens.colors.terminalBackground,
         modifier = Modifier.fillMaxSize(),
     ) {
         SelectionContainer {
@@ -603,8 +611,8 @@ private fun TerminalPane(text: String, scrollState: androidx.compose.foundation.
                     .verticalScroll(scrollState)
                     .padding(8.dp),
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                color = Color(0xFFD5E2DF),
+                fontSize = 12.sp,
+                color = AoEThemeTokens.colors.terminalText,
             )
         }
     }
@@ -628,10 +636,10 @@ private fun UserRow(item: UserDisplay) {
     ) {
         Surface(
             color = MaterialTheme.colorScheme.primaryContainer,
-            shape = RoundedCornerShape(12.dp, 12.dp, 3.dp, 12.dp),
+            shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp),
             modifier = Modifier.fillMaxWidth(0.88f),
         ) {
-            Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 SelectionContainer {
                     Text(
                         item.text,
@@ -656,11 +664,11 @@ private fun UserRow(item: UserDisplay) {
 private fun MessageRow(item: MessageDisplay) {
     if (item.thinking) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-            shape = RoundedCornerShape(8.dp),
+            color = AoEThemeTokens.colors.surfaceElevated,
+            shape = AoeShapes.InnerCard,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.padding(10.dp)) {
+            Column(Modifier.padding(16.dp)) {
                 Text(
                     "Réflexion",
                     style = MaterialTheme.typography.labelSmall,
@@ -701,16 +709,17 @@ private fun ToolRow(item: ToolDisplay) {
                 contentDescription = "${item.name}, ${if (expanded) "réduire" else "développer"} le détail"
             }
             .clickable { expanded = !expanded },
+        shape = AoeShapes.InnerCard,
         colors = CardDefaults.cardColors(
             containerColor = if (item.isError) {
-                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                MaterialTheme.colorScheme.errorContainer
             } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                AoEThemeTokens.colors.surfaceElevated
             },
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
-        Column(Modifier.padding(10.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.Build,
@@ -764,8 +773,8 @@ private fun ToolRow(item: ToolDisplay) {
             if (item.output.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-                    shape = RoundedCornerShape(5.dp),
+                    color = AoEThemeTokens.colors.codeBackground,
+                    shape = RoundedCornerShape(8.dp),
                 ) {
                     SelectionContainer {
                         Text(
@@ -821,7 +830,7 @@ private fun DiffPreviewBlock(diff: DiffPreview, expanded: Boolean) {
                     diff.newText.lines().take(16).joinToString("\n") { "+ $it" },
                     fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp,
-                    color = Color(0xFF5FBF83),
+                    color = AoEThemeTokens.colors.success,
                 )
             }
         }
@@ -848,16 +857,18 @@ private fun ApprovalCard(
 ) {
     var planOpen by rememberSaveable(approval.nonce) { mutableStateOf(false) }
     Card(
+        shape = AoeShapes.InnerCard,
         colors = CardDefaults.cardColors(
             containerColor = if (approval.destructive) {
                 MaterialTheme.colorScheme.errorContainer
             } else {
-                MaterialTheme.colorScheme.secondaryContainer
+                AoEThemeTokens.colors.surfaceElevated
             },
         ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, AoEThemeTokens.colors.border),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(10.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     if (approval.destructive) Icons.Default.Warning else Icons.Default.Visibility,
@@ -907,7 +918,7 @@ private fun ApprovalCard(
             if (approval.choice && approval.options.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     approval.options.forEach { option ->
-                        OutlinedButton(
+                        AoeOutlinedButton(
                             onClick = { onResolve("Allow", option.optionId) },
                             enabled = !submitting,
                             modifier = Modifier.fillMaxWidth(),
@@ -922,15 +933,15 @@ private fun ApprovalCard(
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(
+                    AoeButton(
                         onClick = { onResolve("Allow", null) },
                         enabled = !submitting,
                     ) { Text("Accepter") }
-                    OutlinedButton(
+                    AoeOutlinedButton(
                         onClick = { onResolve("AllowAlways", null) },
                         enabled = !submitting,
                     ) { Text("Toujours") }
-                    OutlinedButton(
+                    AoeOutlinedButton(
                         onClick = { onResolve("Deny", null) },
                         enabled = !submitting,
                     ) { Text("Refuser") }
@@ -953,8 +964,8 @@ private fun ComposerArea(
     onAttachImage: () -> Unit,
     viewModel: SessionDetailViewModel,
 ) {
-    Surface(tonalElevation = 4.dp) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 OutlinedTextField(
                     value = value,
@@ -991,7 +1002,7 @@ private fun ComposerArea(
                     .padding(top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                OutlinedButton(
+                AoeOutlinedButton(
                     onClick = onAttachImage,
                     enabled = !ui.imageUploading,
                 ) {
@@ -1002,7 +1013,7 @@ private fun ComposerArea(
                     }
                 }
                 if (ui.control.turnActive) {
-                    OutlinedButton(
+                    AoeOutlinedButton(
                         onClick = viewModel::cancelTurn,
                         enabled = ui.sessionAction == null,
                     ) {
@@ -1012,7 +1023,7 @@ private fun ComposerArea(
                     }
                 }
                 if (ui.session?.status == SessionStatus.STOPPED || ui.session?.status == SessionStatus.ERROR) {
-                    OutlinedButton(
+                    AoeOutlinedButton(
                         onClick = viewModel::startSession,
                         enabled = ui.sessionAction == null,
                     ) {
@@ -1022,7 +1033,7 @@ private fun ComposerArea(
                     }
                 }
                 if (ui.session?.status != SessionStatus.STOPPED) {
-                    OutlinedButton(
+                    AoeOutlinedButton(
                         onClick = viewModel::stopSession,
                         enabled = ui.sessionAction == null,
                     ) {
@@ -1031,7 +1042,7 @@ private fun ComposerArea(
                         Text("Arrêter")
                     }
                 }
-                OutlinedButton(
+                AoeOutlinedButton(
                     onClick = viewModel::restartSession,
                     enabled = ui.sessionAction == null,
                 ) {
@@ -1039,7 +1050,7 @@ private fun ComposerArea(
                     Spacer(Modifier.width(4.dp))
                     Text("Redémarrer")
                 }
-                OutlinedButton(
+                AoeOutlinedButton(
                     onClick = viewModel::retryConnection,
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -1081,7 +1092,7 @@ private fun ConfigSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 6.dp),
+                .padding(horizontal = 24.dp, vertical = 8.dp),
         ) {
             Text("Réglages de session", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             ui.session?.let {
@@ -1124,7 +1135,7 @@ private fun ConfigSheet(
                     if (ui.switchingAgent != null) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     } else {
-                        OutlinedButton(
+                        AoeOutlinedButton(
                             onClick = { showAgentSwitch = true },
                             enabled = ui.acpAgents.size > 1 && ui.sessionAction == null,
                         ) { Text("Changer") }
@@ -1150,11 +1161,11 @@ private fun ConfigSheet(
                 Switch(checked = muted, onCheckedChange = { onToggleMuted() })
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            OutlinedButton(onClick = onOpenDiff, modifier = Modifier.fillMaxWidth()) {
+            AoeOutlinedButton(onClick = onOpenDiff, modifier = Modifier.fillMaxWidth()) {
                 Text("Voir le diff de la session")
             }
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+            AoeOutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
                 Text("Reconnecter le flux")
             }
             Spacer(Modifier.height(24.dp))
@@ -1213,7 +1224,7 @@ private fun ModePickerRow(
     var expanded by remember { mutableStateOf(false) }
     val currentName = choices.firstOrNull { it.value == current }?.name ?: current ?: "Mode"
     Box {
-        OutlinedButton(
+        AoeOutlinedButton(
             onClick = { expanded = true },
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
@@ -1270,7 +1281,7 @@ private fun ConfigPicker(
     val currentName = option.choices.firstOrNull { it.value == option.currentValue }?.name
         ?: option.currentValue.ifBlank { "—" }
     Box {
-        OutlinedButton(
+        AoeOutlinedButton(
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -1322,14 +1333,15 @@ private fun QueueStrip(
     onClear: () -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        color = AoEThemeTokens.colors.surfaceElevated,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 3.dp),
-        shape = RoundedCornerShape(8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = AoeShapes.Control,
+        border = androidx.compose.foundation.BorderStroke(1.dp, AoEThemeTokens.colors.border),
     ) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "File d'attente (${prompts.size})",
@@ -1415,7 +1427,7 @@ private fun QueueEditDialog(
             )
         },
         confirmButton = {
-            Button(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) { Text("Enregistrer") }
+            AoeButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) { Text("Enregistrer") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
     )
