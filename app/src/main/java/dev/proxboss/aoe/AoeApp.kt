@@ -19,10 +19,10 @@ class AoeApp : AoEApplication() {
         container.scope.launch {
             container.settings.settings.collect { settings ->
                 ReportConfig.updateBaseUrl(settings.reportBaseUrl)
+                container.updateController.checkOnLaunch()
             }
         }
         ReportQueue.retryNow()
-        container.updateController.checkOnLaunch()
     }
 
     private fun installCrashHandler() {
