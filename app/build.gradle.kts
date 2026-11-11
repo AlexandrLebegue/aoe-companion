@@ -12,8 +12,8 @@ android {
         applicationId = "dev.proxboss.aoe"
         minSdk = 30
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.9.3"
+        versionCode = 13
+        versionName = "0.9.4"
 
         // Clé de remontée de bugs. Vide = envoi désactivé.
         buildConfigField("String", "REPORT_KEY", "\"\"")
