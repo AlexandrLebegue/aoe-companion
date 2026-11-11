@@ -82,6 +82,8 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
     private val _ui = MutableStateFlow(SessionsUiState())
     val ui: StateFlow<SessionsUiState> = _ui.asStateFlow()
 
+    val updateBanner = container.updateController.banner
+
     private var statusJob: Job? = null
     private var pollJob: Job? = null
     private var searchJob: Job? = null
@@ -490,6 +492,18 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
 
     fun clearMessage() {
         _ui.value = _ui.value.copy(message = null, error = null)
+    }
+
+    fun installUpdate() {
+        container.updateController.install()
+    }
+
+    fun postponeUpdate() {
+        container.updateController.postpone()
+    }
+
+    fun openInstallPermission() {
+        container.updateController.openInstallPermission()
     }
 
     fun onResume() {
