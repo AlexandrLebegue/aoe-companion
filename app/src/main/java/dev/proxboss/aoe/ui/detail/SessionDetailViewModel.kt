@@ -42,6 +42,11 @@ enum class DetailTransport {
     TERMINAL,
 }
 
+internal const val MISSING_SESSION_MESSAGE = "Session introuvable ou sans transcript."
+
+internal fun missingSessionError(sessionPresent: Boolean): String? =
+    if (sessionPresent) null else MISSING_SESSION_MESSAGE
+
 data class SessionDetailUiState(
     val session: Session? = null,
     val transport: DetailTransport = DetailTransport.NONE,
@@ -653,6 +658,14 @@ class SessionDetailViewModel(
             page.rows.forEach { row ->
                 if (merged.none { it.id == row.id }) merged.add(row)
             }
+        }
+        missingSessionError(store.session(sessionId) != null)?.let { message ->
+            _ui.value = _ui.value.copy(
+                connecting = false,
+                connected = false,
+                error = message,
+            )
+            return
         }
         builder.snapshot(merged)
         oldestCursor = oldest.nextCursor
