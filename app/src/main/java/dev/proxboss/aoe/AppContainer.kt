@@ -46,7 +46,7 @@ class AppContainer(context: Context) {
     }
 }
 
-class AoEApplication : android.app.Application() {
+open class AoEApplication : android.app.Application() {
     lateinit var container: AppContainer
         private set
 

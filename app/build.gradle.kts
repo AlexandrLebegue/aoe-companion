@@ -14,6 +14,9 @@ android {
         targetSdk = 35
         versionCode = 12
         versionName = "0.9.3"
+
+        // Clé de remontée de bugs. Vide = envoi désactivé.
+        buildConfigField("String", "REPORT_KEY", "\"\"")
     }
 
     buildTypes {
@@ -31,7 +34,10 @@ android {
 
     kotlinOptions { jvmTarget = "17" }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 dependencies {

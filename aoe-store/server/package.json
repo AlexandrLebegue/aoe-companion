@@ -1,0 +1,10 @@
+{
+  "name": "aoe-store-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Point de collecte des rapports de bug AoE Companion",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  }
+}

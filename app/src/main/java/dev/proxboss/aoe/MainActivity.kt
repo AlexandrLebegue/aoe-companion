@@ -32,6 +32,7 @@ import androidx.navigation.navArgument
 import dev.proxboss.aoe.data.AppSettings
 import dev.proxboss.aoe.notify.NotificationHelper
 import dev.proxboss.aoe.notify.NotificationService
+import dev.proxboss.aoe.report.ActionRecorder
 import dev.proxboss.aoe.ui.create.CreateSessionScreen
 import dev.proxboss.aoe.ui.create.CreateSessionViewModel
 import dev.proxboss.aoe.ui.detail.SessionDetailScreen
@@ -94,6 +95,12 @@ private fun AoEApp(container: AppContainer, settings: AppSettings) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val pendingSession by container.pendingOpenSession.collectAsStateWithLifecycle()
+
+    LaunchedEffect(navController) {
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            ActionRecorder.navigation(destination.route)
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
