@@ -5,6 +5,7 @@ import dev.proxboss.aoe.data.SessionRepository
 import dev.proxboss.aoe.data.SessionStore
 import dev.proxboss.aoe.data.SettingsRepository
 import dev.proxboss.aoe.net.AoeClient
+import dev.proxboss.aoe.update.UpdateController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +20,7 @@ class AppContainer(context: Context) {
     val client = AoeClient()
     val sessionStore = SessionStore()
     val repository = SessionRepository(client, sessionStore, settings)
+    val updateController = UpdateController(appContext, scope)
     val pendingOpenSession = MutableStateFlow<String?>(null)
     val authFailure = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 

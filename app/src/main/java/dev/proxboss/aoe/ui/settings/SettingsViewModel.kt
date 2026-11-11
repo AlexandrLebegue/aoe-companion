@@ -49,6 +49,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _testState = MutableStateFlow<ConnectionTestState>(ConnectionTestState.Idle)
     val testState: StateFlow<ConnectionTestState> = _testState.asStateFlow()
 
+    val updateState = container.updateController.state
+
     init {
         viewModelScope.launch {
             val current = container.settings.current()
@@ -117,6 +119,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setTheme(theme: String) {
         viewModelScope.launch { container.settings.setTheme(theme) }
+    }
+
+    fun checkForUpdates() {
+        container.updateController.check()
+    }
+
+    fun installUpdate() {
+        container.updateController.install()
+    }
+
+    fun openInstallPermission() {
+        container.updateController.openInstallPermission()
     }
 
     fun logout(onLoggedOut: () -> Unit) {

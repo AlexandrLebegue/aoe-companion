@@ -112,6 +112,7 @@ import dev.proxboss.aoe.ui.common.AoeTag
 import dev.proxboss.aoe.ui.common.StatusDot
 import dev.proxboss.aoe.ui.common.StatusPill
 import dev.proxboss.aoe.ui.theme.AoEThemeTokens
+import dev.proxboss.aoe.update.UpdateState
 import dev.proxboss.aoe.util.TimeFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +124,7 @@ fun SessionsScreen(
     onCreateSession: () -> Unit,
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val updateBanner by viewModel.updateBanner.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var renameTarget by remember { mutableStateOf<Session?>(null) }
     var snoozeTarget by remember { mutableStateOf<Session?>(null) }
@@ -195,6 +197,15 @@ fun SessionsScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            updateBanner?.let { state ->
+                UpdateBanner(
+                    state = state,
+                    onInstall = viewModel::installUpdate,
+                    onLater = viewModel::postponeUpdate,
+                    onOpenPermission = viewModel::openInstallPermission,
+                )
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -463,6 +474,72 @@ fun SessionsScreen(
             onMove = viewModel::moveWorkspace,
             onDismiss = { workspaceOrderOpen = false },
         )
+    }
+}
+
+@Composable
+private fun UpdateBanner(
+    state: UpdateState,
+    onInstall: () -> Unit,
+    onLater: () -> Unit,
+    onOpenPermission: () -> Unit,
+) {
+    Surface(
+        color = AoEThemeTokens.colors.surfaceElevated,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, AoEThemeTokens.colors.border),
+        shape = AoeShapes.Card,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            when (state) {
+                is UpdateState.Available -> {
+                    Text(
+                        "Version ${state.info.version} disponible",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AoeButton(onClick = onInstall) { Text("Installer") }
+                        TextButton(onClick = onLater) { Text("Plus tard") }
+                    }
+                }
+                is UpdateState.Downloading -> {
+                    Text(
+                        "Téléchargement de la version ${state.info.version}…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                is UpdateState.NeedsInstallPermission -> {
+                    Text(
+                        "Version ${state.info.version} prête à installer",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Autorisez l'installation d'applications inconnues pour AoE Companion.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AoeButton(onClick = onOpenPermission) { Text("Autoriser") }
+                        AoeOutlinedButton(onClick = onInstall) { Text("Installer") }
+                        TextButton(onClick = onLater) { Text("Plus tard") }
+                    }
+                }
+                else -> Unit
+            }
+        }
     }
 }
 
