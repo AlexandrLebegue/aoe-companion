@@ -579,7 +579,7 @@ class SessionDetailViewModel(
     private fun startPeriodicRefresh() {
         viewModelScope.launch(Dispatchers.IO) {
             while (isActive) {
-                delay(10_000)
+                delay(SESSION_REFRESH_INTERVAL_MS)
                 refreshSession()
             }
         }
@@ -979,11 +979,12 @@ class SessionDetailViewModel(
     }
 
     companion object {
-        private const val HISTORY_PAGE_SIZE = 200
+        private const val HISTORY_PAGE_SIZE = 100
         private const val MAX_INITIAL_PAGES = 4
         private const val MIN_INITIAL_ROWS = 40
-        private const val LIVE_REPLAY_LIMIT = 500
-        private const val LIVE_POLL_INTERVAL_MS = 2_500L
+        private const val LIVE_REPLAY_LIMIT = 200
+        private const val LIVE_POLL_INTERVAL_MS = 10_000L
+        private const val SESSION_REFRESH_INTERVAL_MS = 60_000L
     }
 
     class Factory(
