@@ -8,6 +8,7 @@ import dev.proxboss.aoe.net.AoeClient
 import dev.proxboss.aoe.net.ApiResult
 import dev.proxboss.aoe.ui.common.MarkdownBlock
 import dev.proxboss.aoe.ui.common.parseMarkdownBlocks
+import dev.proxboss.aoe.ui.common.shouldRenderStructuredMarkdown
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -135,6 +136,46 @@ class DetailFixturesTest {
         assertTrue(display.all { it.key.isNotBlank() })
     }
 
+
+    @Test
+    fun `repeated sessions polling uses ETag and reuses the cached body`() {
+        val body = fixture("sessions_all.json")
+        var calls = 0
+        val http = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                calls += 1
+                if (chain.request().header("If-None-Match") == "\"sessions-v1\"") {
+                    Response.Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(304)
+                        .message("Not Modified")
+                        .body("".toResponseBody(null))
+                        .build()
+                } else {
+                    Response.Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .header("ETag", "\"sessions-v1\"")
+                        .body(body.toResponseBody("application/json".toMediaType()))
+                        .build()
+                }
+            }
+            .build()
+        val client = AoeClient(http).apply { configure("http://127.0.0.1:8080", "") }
+
+        val first = runBlocking { client.get("/api/sessions?state=all") }
+        val second = runBlocking { client.get("/api/sessions?state=all") }
+
+        assertTrue("first=$first", first is ApiResult.Ok)
+        assertTrue("second=$second", second is ApiResult.Ok)
+        assertEquals(body, (first as ApiResult.Ok).value)
+        assertEquals(body, (second as ApiResult.Ok).value)
+        assertEquals(2, calls)
+    }
+
     @Test
     fun `session 404 from the real server becomes a clear recoverable error`() {
         val body = fixture("session_404.json")
@@ -225,6 +266,61 @@ class DetailFixturesTest {
     fun `non UTF8 replacement characters do not break markdown block parsing`() {
         val blocks = parseMarkdownBlocks("message \uFFFD tronqué\n\n- \uFFFD\n```\n\uFFFD\n```")
         assertTrue(blocks.isNotEmpty())
+    }
+
+    @Test
+    fun `oversized row text and tool output are bounded`() {
+        val huge = "x".repeat(AcpFrameParser.MAX_ROW_TEXT_CHARS + 5_000)
+        val page = ReplayMapper.parsePage(
+            """{"rows":[{"id":"huge","kind":"tool_complete","text":"$huge",
+               "output":[{"kind":"text","text":"$huge"}]}],"highest_seq":1,"has_more":false}""",
+        )
+
+        val row = page.rows.single()
+        assertEquals(
+            AcpFrameParser.MAX_ROW_TEXT_CHARS + AcpFrameParser.TRUNCATED_SUFFIX.length,
+            row.text.length,
+        )
+        assertTrue(row.text.endsWith(AcpFrameParser.TRUNCATED_SUFFIX))
+        assertEquals(
+            AcpFrameParser.MAX_OUTPUT_TEXT_CHARS + AcpFrameParser.TRUNCATED_SUFFIX.length,
+            row.outputText.length,
+        )
+        assertTrue(row.outputText.endsWith(AcpFrameParser.TRUNCATED_SUFFIX))
+    }
+
+    @Test
+    fun `oversized HTTP body becomes a clear error before allocating the document`() {
+        val body = object : okhttp3.ResponseBody() {
+            override fun contentType() = "application/json".toMediaType()
+            override fun contentLength(): Long = AoeClient.MAX_RESPONSE_BYTES + 1
+            override fun source() = okio.Buffer().apply { writeUtf8("{}") }
+        }
+        val http = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(body)
+                    .build()
+            }
+            .build()
+        val client = AoeClient(http).apply { configure("http://127.0.0.1:8080", "") }
+
+        val result = runBlocking { client.get("/api/sessions/10926e1309bd44df/acp/replay") }
+
+        assertTrue(result is ApiResult.Err)
+        assertTrue((result as ApiResult.Err).message.contains("trop volumineuse"))
+    }
+
+    @Test
+    fun `very large markdown messages fall back to plain text rendering`() {
+        val huge = "x".repeat(dev.proxboss.aoe.ui.common.MAX_STRUCTURED_MARKDOWN_CHARS + 1)
+
+        assertTrue(!shouldRenderStructuredMarkdown(huge))
+        assertTrue(shouldRenderStructuredMarkdown("message normal"))
     }
     @Test
     fun `markdown parsing handles the real long transcript without crashing`() {
