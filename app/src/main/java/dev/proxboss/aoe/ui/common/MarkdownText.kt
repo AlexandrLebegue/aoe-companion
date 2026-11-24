@@ -30,12 +30,21 @@ internal sealed interface MarkdownBlock {
     data class Code(val text: String) : MarkdownBlock
 }
 
+internal const val MAX_STRUCTURED_MARKDOWN_CHARS = 80_000
+
+internal fun shouldRenderStructuredMarkdown(text: String): Boolean =
+    text.length <= MAX_STRUCTURED_MARKDOWN_CHARS
+
 @Composable
 fun MarkdownText(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
 ) {
+    if (!remember(text) { shouldRenderStructuredMarkdown(text) }) {
+        Text(text = text, color = color, modifier = modifier)
+        return
+    }
     val blocks = remember(text) { parseMarkdownBlocks(text) }
     Column(modifier = modifier) {
         blocks.forEachIndexed { index, block ->

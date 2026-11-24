@@ -59,25 +59,27 @@ data class ReducedStatePayload(
 object AcpFrameParser {
     private const val MAX_SNAPSHOT_ROWS = 800
     const val MAX_WS_FRAME_CHARS = 512 * 1024
+    internal const val MAX_ROW_TEXT_CHARS = 200_000
+    internal const val MAX_OUTPUT_TEXT_CHARS = 200_000
+    internal const val TRUNCATED_SUFFIX = "\n… (contenu tronqué)"
 
     /**
      * Live sockets never feed the history: it comes from the paginated replay.
      * Ignore oversized frames and snapshots so a multi-megabyte transcript
-     * cannot stall or OOM the UI.
+     * cannot stall or OOM the UI. Snapshots are rejected before parsing so a
+     * live connection does not spend memory on hundreds of unused rows.
      */
     fun parseLive(text: String, maxChars: Int = MAX_WS_FRAME_CHARS): AcpFrame? {
         if (text.length > maxChars) return null
-        val frame = parse(text) ?: return null
-        if (frame is AcpFrame.TranscriptSnapshot) return null
-        return frame
+        if (isSnapshotFrame(text)) return null
+        return parse(text)
     }
 
     fun parse(text: String): AcpFrame? {
         // Snapshot frames can carry several megabytes of history. Their kind is
         // serialized first, so avoid materializing the whole document as a
         // JSONObject and let the tail extractor pick only the last rows.
-        val head = text.substring(0, minOf(text.length, 256))
-        if (head.contains("\"transcript_snapshot\"")) {
+        if (isSnapshotFrame(text)) {
             return AcpFrame.TranscriptSnapshot(parseSnapshot(text, root = null))
         }
         val root = runCatching { JSONObject(text) }.getOrNull() ?: return null
@@ -144,6 +146,40 @@ object AcpFrameParser {
         )
     }
 
+    private fun isSnapshotFrame(text: String): Boolean {
+        val head = text.substring(0, minOf(text.length, 256))
+        return head.contains("\"transcript_snapshot\"")
+    }
+
+    private fun capText(value: String, maxChars: Int): String =
+        if (value.length <= maxChars) value else value.take(maxChars) + TRUNCATED_SUFFIX
+
+    private fun cappedOutput(output: JSONArray?): String {
+        if (output == null || output.length() == 0) return ""
+        val builder = StringBuilder()
+        var truncated = false
+        for (index in 0 until output.length()) {
+            val block = output.optJSONObject(index) ?: continue
+            val text = when (block.optString("kind")) {
+                "text", "resource" -> block.stringOrNull("text")
+                else -> null
+            } ?: continue
+            if (builder.isNotEmpty()) builder.append('\n')
+            val remaining = MAX_OUTPUT_TEXT_CHARS - builder.length
+            if (remaining <= 0) {
+                truncated = true
+                break
+            }
+            if (text.length > remaining) {
+                builder.append(text.take(remaining))
+                truncated = true
+                break
+            }
+            builder.append(text)
+        }
+        return builder.toString() + if (truncated) TRUNCATED_SUFFIX else ""
+    }
+
     private fun parseSnapshot(text: String, root: JSONObject?): List<TranscriptRow> {
         val rawRows = JsonTail.objectStrings(text, "rows", MAX_SNAPSHOT_ROWS)
         if (rawRows.isNotEmpty()) {
@@ -164,17 +200,7 @@ object AcpFrameParser {
     fun parseRow(row: JSONObject): TranscriptRow {
         val tool = row.optJSONObject("tool")?.let(::parseToolCall)
         val output = row.optJSONArray("output")
-        val outputText = buildList {
-            if (output != null) {
-                for (index in 0 until output.length()) {
-                    val block = output.optJSONObject(index) ?: continue
-                    when (block.optString("kind")) {
-                        "text" -> block.stringOrNull("text")?.let(::add)
-                        "resource" -> block.stringOrNull("text")?.let(::add)
-                    }
-                }
-            }
-        }.joinToString("\n")
+        val outputText = cappedOutput(output)
         val attachments = row.optJSONArray("attachments")
         val attachmentNames = buildList {
             if (attachments != null) {
@@ -189,7 +215,7 @@ object AcpFrameParser {
             groupId = row.stringOrEmpty("group_id"),
             kind = TranscriptKind.fromWire(row.stringOrNull("kind")),
             at = TimeFormat.parseInstant(row.stringOrNull("at")),
-            text = row.stringOrEmpty("text"),
+            text = capText(row.stringOrEmpty("text"), MAX_ROW_TEXT_CHARS),
             toolCallId = row.stringOrNull("tool_call_id"),
             tool = tool,
             outputText = outputText,

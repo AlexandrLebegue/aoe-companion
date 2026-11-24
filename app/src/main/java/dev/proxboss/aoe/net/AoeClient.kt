@@ -41,6 +41,13 @@ class AoeClient(
     @Volatile
     private var token: String = ""
 
+    private data class CachedGet(val etag: String, val body: String)
+
+    private val getCache = object : LinkedHashMap<String, CachedGet>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedGet>?): Boolean =
+            size > MAX_CACHED_GETS
+    }
+
     /** Invoked on an authenticated 401 so the UI can return to the login screen. */
     @Volatile
     var onUnauthorized: (() -> Unit)? = null
@@ -48,6 +55,7 @@ class AoeClient(
     fun configure(baseUrl: String, token: String) {
         this.baseUrl = normalizeBaseUrl(baseUrl)
         this.token = token.trim()
+        synchronized(getCache) { getCache.clear() }
     }
 
     suspend fun get(path: String): ApiResult<String> = request("GET", path, null)
@@ -117,6 +125,8 @@ class AoeClient(
                 return@withContext ApiResult.Err("Adresse du serveur invalide")
             }
             if (token.isNotBlank()) requestBuilder.header("Authorization", "Bearer $token")
+            val cached = if (method == "GET" && isCacheable(path)) cachedGet(path) else null
+            if (cached != null) requestBuilder.header("If-None-Match", cached.etag)
             when (method) {
                 "POST" -> requestBuilder.post((body ?: "").toRequestBody(JSON_MEDIA))
                 "PATCH" -> requestBuilder.patch((body ?: "").toRequestBody(JSON_MEDIA))
@@ -126,10 +136,26 @@ class AoeClient(
             }
             try {
                 http.newCall(requestBuilder.build()).execute().use { response ->
-                    val text = response.body?.string().orEmpty()
                     ActionRecorder.http(method, path, response.code)
                     if (response.code == 401) {
                         onUnauthorized?.invoke()
+                    }
+                    if (response.code == 304 && cached != null) {
+                        return@withContext ApiResult.Ok(
+                            HttpReply(
+                                status = 200,
+                                body = cached.body,
+                                errorCode = response.header("aoe-error-code"),
+                            ),
+                        )
+                    }
+                    val text = readBody(response)
+                        ?: return@withContext ApiResult.Err(
+                            "Réponse du serveur trop volumineuse " +
+                                "(max ${MAX_RESPONSE_BYTES / (1024 * 1024)} Mo)",
+                        )
+                    if (method == "GET" && response.code == 200 && isCacheable(path)) {
+                        response.header("ETag")?.let { storeGet(path, it, text) }
                     }
                     ApiResult.Ok(
                         HttpReply(
@@ -145,6 +171,27 @@ class AoeClient(
                 ApiResult.Err(reason)
             }
         }
+
+    private fun isCacheable(path: String): Boolean =
+        path.startsWith("/api/sessions?") || path == "/api/groups"
+
+    private fun cachedGet(path: String): CachedGet? =
+        synchronized(getCache) { getCache[path] }
+
+    private fun storeGet(path: String, etag: String, body: String) {
+        synchronized(getCache) { getCache[path] = CachedGet(etag, body) }
+    }
+
+    private fun readBody(response: okhttp3.Response): String? {
+        val body = response.body ?: return ""
+        val declared = body.contentLength()
+        if (declared > MAX_RESPONSE_BYTES) return null
+        if (declared >= 0) return body.string()
+        val source = body.source()
+        source.request(MAX_RESPONSE_BYTES + 1)
+        if (source.buffer.size > MAX_RESPONSE_BYTES) return null
+        return body.string()
+    }
 
     private fun describeError(status: Int, body: String): String {
         val detail = extractMessage(body)
@@ -189,6 +236,8 @@ class AoeClient(
         java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
     companion object {
+        internal const val MAX_RESPONSE_BYTES = 8L * 1024 * 1024
+        private const val MAX_CACHED_GETS = 8
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
         fun normalizeBaseUrl(input: String): String {
