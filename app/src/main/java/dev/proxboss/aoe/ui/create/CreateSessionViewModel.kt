@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.proxboss.aoe.AoEApplication
+import dev.proxboss.aoe.data.CreateSessionDraft
 import dev.proxboss.aoe.model.AgentInfo
 import dev.proxboss.aoe.model.BranchInfo
 import dev.proxboss.aoe.model.ConfigOption
@@ -67,6 +68,28 @@ data class CreateUiState(
             (scratch || path.isNotBlank())
 }
 
+internal fun applyCreateDraft(
+    state: CreateUiState,
+    draft: CreateSessionDraft?,
+    installedAgents: List<AgentInfo>,
+): CreateUiState {
+    if (draft == null) return state
+    val base = state.copy(
+        path = if (draft.scratch) "" else draft.path,
+        group = draft.group,
+        scratch = draft.scratch,
+    )
+    val agent = draft.tool?.let { tool -> installedAgents.firstOrNull { it.name == tool } }
+        ?: return base
+    return base.copy(
+        selectedAgent = agent.name,
+        structured = agent.canRunStructured,
+        yoloMode = agent.alwaysYolo || agent.acpAlwaysYolo,
+        model = null,
+        effort = null,
+    )
+}
+
 class CreateSessionViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as AoEApplication).container
     private val repository = container.repository
@@ -84,6 +107,7 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun load() {
+        val draft = container.sessionStore.consumeCreateSessionDraft()
         viewModelScope.launch {
             _ui.value = _ui.value.copy(loading = true, loadError = null)
             val agentsResult = repository.fetchAgents()
@@ -113,7 +137,7 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
             val recent = (recentResult as? ApiResult.Ok)?.value.orEmpty()
             val catalog = (catalogResult as? ApiResult.Ok)?.value.orEmpty()
 
-            _ui.value = _ui.value.copy(
+            val base = _ui.value.copy(
                 loading = false,
                 loadError = when {
                     agentsResult is ApiResult.Err -> agentsResult.message
@@ -129,6 +153,10 @@ class CreateSessionViewModel(application: Application) : AndroidViewModel(applic
                 yoloMode = preferred?.let { it.alwaysYolo || it.acpAlwaysYolo } ?: false,
                 browsePath = home,
             )
+            _ui.value = applyCreateDraft(base, draft, installed)
+            if (draft != null && !draft.scratch && draft.path.isNotBlank()) {
+                pathChanged(draft.path)
+            }
         }
     }
 

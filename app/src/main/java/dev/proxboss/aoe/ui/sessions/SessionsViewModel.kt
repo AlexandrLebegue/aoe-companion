@@ -4,12 +4,14 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.proxboss.aoe.AoEApplication
+import dev.proxboss.aoe.data.CreateSessionDraft
 import dev.proxboss.aoe.data.StatusFrame
 import dev.proxboss.aoe.data.StatusFrameParser
 import dev.proxboss.aoe.model.GroupInfo
 import dev.proxboss.aoe.model.SearchHit
 import dev.proxboss.aoe.model.Session
 import dev.proxboss.aoe.model.SessionFilter
+import dev.proxboss.aoe.model.SessionStatus
 import dev.proxboss.aoe.model.SystemHealth
 import dev.proxboss.aoe.net.ApiResult
 import dev.proxboss.aoe.report.reportError
@@ -32,6 +34,68 @@ enum class SessionSortMode(val labelFr: String) {
     MANUAL("Ordre manuel"),
 }
 
+internal val Session.isOngoing: Boolean
+    get() = status == SessionStatus.RUNNING ||
+        status == SessionStatus.WAITING ||
+        status == SessionStatus.STARTING ||
+        status == SessionStatus.CREATING
+
+internal fun sortSessionsForList(
+    sessions: List<Session>,
+    sortMode: SessionSortMode,
+    position: Map<String, Int>,
+): List<Session> {
+    val ongoingFirst = compareByDescending<Session> { it.isOngoing }
+    return if (sortMode == SessionSortMode.MANUAL) {
+        sessions.sortedWith(
+            ongoingFirst
+                .thenByDescending { it.isPinned }
+                .thenBy { position[it.id] ?: Int.MAX_VALUE },
+        )
+    } else {
+        sessions.sortedWith(
+            ongoingFirst
+                .thenByDescending { it.isPinned }
+                .thenByDescending { it.favorited }
+                .thenByDescending { it.activityAt?.toEpochMilli() ?: 0L }
+                .thenBy { it.title.lowercase() },
+        )
+    }
+}
+
+internal fun recentConversations(sessions: List<Session>, limit: Int = 12): List<Session> {
+    if (limit <= 0) return emptyList()
+    val ordered = sessions
+        .filterNot { it.isTrashed || it.isArchived }
+        .sortedWith(
+            compareByDescending<Session> { it.isOngoing }
+                .thenByDescending { it.activityAt?.toEpochMilli() ?: 0L }
+                .thenBy { it.title.lowercase() },
+        )
+    val ongoing = ordered.filter { it.isOngoing }
+    val rest = ordered.filterNot { it.isOngoing }
+        .take((limit - ongoing.size).coerceAtLeast(0))
+    return ongoing + rest
+}
+
+internal fun createDraftForWorkspace(workspace: WorkspaceUi): CreateSessionDraft {
+    val recent = workspace.sessions.maxByOrNull { it.activityAt?.toEpochMilli() ?: 0L }
+    val group = workspace.sessions
+        .map { it.groupPath }
+        .filter { it.isNotBlank() }
+        .groupingBy { it }
+        .eachCount()
+        .maxByOrNull { it.value }
+        ?.key
+        .orEmpty()
+    return CreateSessionDraft(
+        path = if (workspace.scratch) "" else workspace.projectPath,
+        group = group,
+        scratch = workspace.scratch,
+        tool = recent?.tool?.takeIf { it.isNotBlank() },
+    )
+}
+
 data class WorkspaceUi(
     val id: String,
     val label: String,
@@ -50,6 +114,7 @@ data class SessionGroupUi(
 
 data class SessionsUiState(
     val sessions: List<Session> = emptyList(),
+    val recentSessions: List<Session> = emptyList(),
     val groups: List<SessionGroupUi> = emptyList(),
     val searchHits: List<SearchHit> = emptyList(),
     val titles: Map<String, String> = emptyMap(),
@@ -148,6 +213,14 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                 refreshInFlight = false
             }
         }
+    }
+
+    fun prepareCreateSession(workspace: WorkspaceUi?) {
+        if (workspace == null) {
+            store.clearCreateSessionDraft()
+            return
+        }
+        store.requestCreateSession(createDraftForWorkspace(workspace))
     }
 
     fun setFilter(filter: SessionFilter) {
@@ -649,19 +722,7 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                     .thenBy { it.key },
             )
             .map { (path, sessions) ->
-                val ordered = if (state.sortMode == SessionSortMode.MANUAL) {
-                    sessions.sortedWith(
-                        compareByDescending<Session> { it.isPinned }
-                            .thenBy { position[it.id] ?: Int.MAX_VALUE },
-                    )
-                } else {
-                    sessions.sortedWith(
-                        compareByDescending<Session> { it.isPinned }
-                            .thenByDescending { it.favorited }
-                            .thenByDescending { it.activityAt?.toEpochMilli() ?: 0L }
-                            .thenBy { it.title.lowercase() },
-                    )
-                }
+                val ordered = sortSessionsForList(sessions, state.sortMode, position)
                 SessionGroupUi(
                     path = path,
                     label = if (path.isBlank()) "Sans groupe" else path,
@@ -677,19 +738,7 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                 if (it.scratch) "__scratch__" else normalizeProjectPath(it.mainRepoPath ?: it.projectPath)
             }
             .map { (projectPath, sessions) ->
-                val ordered = if (state.sortMode == SessionSortMode.MANUAL) {
-                    sessions.sortedWith(
-                        compareByDescending<Session> { it.isPinned }
-                            .thenBy { position[it.id] ?: Int.MAX_VALUE },
-                    )
-                } else {
-                    sessions.sortedWith(
-                        compareByDescending<Session> { it.isPinned }
-                            .thenByDescending { it.favorited }
-                            .thenByDescending { it.activityAt?.toEpochMilli() ?: 0L }
-                            .thenBy { it.title.lowercase() },
-                    )
-                }
+                val ordered = sortSessionsForList(sessions, state.sortMode, position)
                 val bestRank = sessions.minOfOrNull { rank[workspaceIdFor(it)] ?: Int.MAX_VALUE }
                     ?: Int.MAX_VALUE
                 val scratch = projectPath == "__scratch__"
@@ -701,12 +750,14 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
                     sessions = ordered,
                     rank = bestRank,
                     pinned = sessions.any { it.isPinned },
+                    ongoing = ordered.any { it.isOngoing },
                     latest = sessions.maxOfOrNull { it.activityAt?.toEpochMilli() ?: 0L } ?: 0L,
                     collapsed = "ws:$projectPath" in state.collapsedGroups,
                 )
             }
             .sortedWith(
-                compareByDescending<WorkspaceDraft> { it.pinned }
+                compareByDescending<WorkspaceDraft> { it.ongoing }
+                    .thenByDescending { it.pinned }
                     .thenBy { it.rank }
                     .thenByDescending { it.latest }
                     .thenBy { it.label.lowercase() },
@@ -722,6 +773,7 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
             )
         }
         return state.copy(
+            recentSessions = if (query.isEmpty()) recentConversations(filtered) else emptyList(),
             groups = groups,
             titles = state.sessions.associate { it.id to it.title },
             workspaces = workspaces,
@@ -746,6 +798,7 @@ class SessionsViewModel(application: Application) : AndroidViewModel(application
         val scratch: Boolean,
         val rank: Int,
         val pinned: Boolean,
+        val ongoing: Boolean,
         val latest: Long,
         val collapsed: Boolean,
     )

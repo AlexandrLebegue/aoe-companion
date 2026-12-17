@@ -6,6 +6,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+data class CreateSessionDraft(
+    val path: String = "",
+    val group: String = "",
+    val scratch: Boolean = false,
+    val tool: String? = null,
+)
+
 class SessionStore {
     private val _sessions = MutableStateFlow<List<Session>>(emptyList())
     val sessions: StateFlow<List<Session>> = _sessions.asStateFlow()
@@ -15,6 +22,23 @@ class SessionStore {
 
     private val _workspaceOrdering = MutableStateFlow<List<String>>(emptyList())
     val workspaceOrdering: StateFlow<List<String>> = _workspaceOrdering.asStateFlow()
+
+    private val _createDraft = MutableStateFlow<CreateSessionDraft?>(null)
+    val createDraft: StateFlow<CreateSessionDraft?> = _createDraft.asStateFlow()
+
+    fun requestCreateSession(draft: CreateSessionDraft) {
+        _createDraft.value = draft
+    }
+
+    fun consumeCreateSessionDraft(): CreateSessionDraft? {
+        val draft = _createDraft.value
+        _createDraft.value = null
+        return draft
+    }
+
+    fun clearCreateSessionDraft() {
+        _createDraft.value = null
+    }
 
     fun setWorkspaceOrdering(order: List<String>) {
         _workspaceOrdering.value = order

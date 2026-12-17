@@ -165,7 +165,10 @@ fun SessionsScreen(
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface) {
                 AoeButton(
-                    onClick = onCreateSession,
+                    onClick = {
+                        viewModel.prepareCreateSession(null)
+                        onCreateSession()
+                    },
                     modifier = Modifier
                         .navigationBarsPadding()
                         .fillMaxWidth()
@@ -253,6 +256,30 @@ fun SessionsScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val actionsFor: (Session) -> SessionRowActions = { session ->
+                        SessionRowActions(
+                            onOpen = {
+                                viewModel.markRead(session)
+                                onOpenSession(session.id)
+                            },
+                            onTogglePin = { viewModel.togglePin(session) },
+                            onToggleFavorite = { viewModel.toggleFavorite(session) },
+                            onToggleMuted = { viewModel.toggleMuted(session) },
+                            onToggleRead = { viewModel.toggleRead(session) },
+                            onRename = { renameTarget = session },
+                            onSnooze = { snoozeTarget = session },
+                            onColor = { colorTarget = session },
+                            onArchive = { viewModel.toggleArchive(session) },
+                            onTrash = { trashTarget = session },
+                            onRestore = { viewModel.restore(session) },
+                            onStop = { viewModel.stop(session) },
+                            onStart = { viewModel.start(session) },
+                            onRestart = { viewModel.restart(session) },
+                            onMoveUp = { viewModel.reorder(session, up = true) },
+                            onMoveDown = { viewModel.reorder(session, up = false) },
+                            onMoveGroup = { moveGroupTarget = session },
+                        )
+                    }
                     if (ui.loading && ui.sessions.isEmpty()) {
                         items(3, key = { "skeleton-$it" }) { SkeletonBlock() }
                     }
@@ -289,11 +316,32 @@ fun SessionsScreen(
                         item { HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp)) }
                     }
 
+                    if (ui.query.isBlank() && ui.recentSessions.isNotEmpty()) {
+                        item(key = "workspace-__recent__") {
+                            WorkspaceCard(
+                                workspace = WorkspaceUi(
+                                    id = "__recent__",
+                                    label = "Récents",
+                                    projectPath = "",
+                                    sessions = ui.recentSessions,
+                                    collapsed = "ws:__recent__" in ui.collapsedGroups,
+                                ),
+                                favorites = false,
+                                onCreate = null,
+                                onToggle = { viewModel.toggleWorkspace("__recent__") },
+                                actionsFor = actionsFor,
+                            )
+                        }
+                    }
+
                     if (ui.workspaces.isEmpty() && !ui.loading) {
                         item {
                             EmptySessions(
                                 hasQuery = ui.query.isNotBlank(),
-                                onCreateSession = onCreateSession,
+                                onCreateSession = {
+                                    viewModel.prepareCreateSession(null)
+                                    onCreateSession()
+                                },
                                 onClearQuery = { viewModel.setQuery("") },
                             )
                         }
@@ -325,35 +373,12 @@ fun SessionsScreen(
                         val sessions = workspace.sessions.filterNot { it.id in favoriteIds }
                         if (sessions.isEmpty()) null else workspace.copy(sessions = sessions)
                     }
-                    val actionsFor: (Session) -> SessionRowActions = { session ->
-                        SessionRowActions(
-                            onOpen = {
-                                viewModel.markRead(session)
-                                onOpenSession(session.id)
-                            },
-                            onTogglePin = { viewModel.togglePin(session) },
-                            onToggleFavorite = { viewModel.toggleFavorite(session) },
-                            onToggleMuted = { viewModel.toggleMuted(session) },
-                            onToggleRead = { viewModel.toggleRead(session) },
-                            onRename = { renameTarget = session },
-                            onSnooze = { snoozeTarget = session },
-                            onColor = { colorTarget = session },
-                            onArchive = { viewModel.toggleArchive(session) },
-                            onTrash = { trashTarget = session },
-                            onRestore = { viewModel.restore(session) },
-                            onStop = { viewModel.stop(session) },
-                            onStart = { viewModel.start(session) },
-                            onRestart = { viewModel.restart(session) },
-                            onMoveUp = { viewModel.reorder(session, up = true) },
-                            onMoveDown = { viewModel.reorder(session, up = false) },
-                            onMoveGroup = { moveGroupTarget = session },
-                        )
-                    }
                     if (favorites.isNotEmpty()) {
                         item(key = "workspace-__favorites__") {
                             WorkspaceCard(
                                 workspace = favoriteWorkspace,
                                 favorites = true,
+                                onCreate = null,
                                 onToggle = { viewModel.toggleWorkspace("__favorites__") },
                                 actionsFor = actionsFor,
                             )
@@ -364,6 +389,17 @@ fun SessionsScreen(
                             WorkspaceCard(
                                 workspace = workspace,
                                 favorites = false,
+                                onCreate = if (
+                                    workspace.scratch ||
+                                    (workspace.projectPath.isNotBlank() && workspace.projectPath != "/")
+                                ) {
+                                    {
+                                        viewModel.prepareCreateSession(workspace)
+                                        onCreateSession()
+                                    }
+                                } else {
+                                    null
+                                },
                                 onToggle = { viewModel.toggleWorkspace(workspace.id) },
                                 actionsFor = actionsFor,
                             )
@@ -844,6 +880,7 @@ private fun OfflineBanner(message: String?, onRetry: () -> Unit) {
 private fun WorkspaceCard(
     workspace: WorkspaceUi,
     favorites: Boolean,
+    onCreate: (() -> Unit)?,
     onToggle: () -> Unit,
     actionsFor: (Session) -> SessionRowActions,
 ) {
@@ -907,6 +944,20 @@ private fun WorkspaceCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = aggregate.color,
                     )
+                }
+                if (onCreate != null) {
+                    IconButton(
+                        onClick = onCreate,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Nouvelle session dans ${workspace.label}",
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Spacer(Modifier.width(2.dp))
                 }
                 Icon(
                     Icons.Default.KeyboardArrowDown,
